@@ -707,6 +707,7 @@ class UserController extends Controller
             'student_rules_allow_merit_automation' => 'nullable|boolean',
             'date_hired' => 'nullable|date',
             'auto_tenure_leave_credits_enabled' => 'nullable|boolean',
+            'leave_credits_convert_to_cash_enabled' => 'nullable|boolean',
             'tin' => 'nullable|string|max:50',
             'sss_number' => 'nullable|string|max:50',
             'hdmf_number' => 'nullable|string|max:50',
@@ -835,6 +836,7 @@ class UserController extends Controller
         if (UserRoles::isStaff($request->role)) {
             $data['date_hired'] = $request->filled('date_hired') ? $request->date_hired : null;
             $data['auto_tenure_leave_credits_enabled'] = $request->boolean('auto_tenure_leave_credits_enabled');
+            $data['leave_credits_convert_to_cash_enabled'] = $request->boolean('leave_credits_convert_to_cash_enabled');
             $data['tin'] = $this->nullableProfileValue($request->input('tin'));
             $data['sss_number'] = $this->nullableProfileValue($request->input('sss_number'));
             $data['hdmf_number'] = $this->nullableProfileValue($request->input('hdmf_number'));
@@ -842,6 +844,7 @@ class UserController extends Controller
         } else {
             $data['date_hired'] = null;
             $data['auto_tenure_leave_credits_enabled'] = false;
+            $data['leave_credits_convert_to_cash_enabled'] = false;
             $data['tin'] = null;
             $data['sss_number'] = null;
             $data['hdmf_number'] = null;

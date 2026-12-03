@@ -167,6 +167,12 @@
                             </p>
                             <p class="mt-1 text-xs text-gray-600">{{ \App\Support\EmployeeTenureLeaveCredits::eligibilitySummary($user) }}</p>
                         </div>
+                        <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
+                            <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Leave Credits Convert to Cash</p>
+                            <p class="mt-1 text-xs text-gray-600">
+                                {{ $user->leave_credits_convert_to_cash_enabled ? 'Enabled by admin' : 'Disabled (default)' }}
+                            </p>
+                        </div>
                     </div>
                     <div>
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">TIN</p>

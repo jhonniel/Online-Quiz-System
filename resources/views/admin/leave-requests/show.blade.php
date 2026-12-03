@@ -196,8 +196,15 @@
                     </div>
 
                     <div class="md:col-span-2">
-                        <label class="block text-sm font-medium text-gray-500 mb-1">Date range</label>
-                        @if($leaveRequest->isApproved())
+                        <label class="block text-sm font-medium text-gray-500 mb-1">
+                            {{ $leaveRequest->type === 'leave_credits_convert_to_cash' ? 'Filed on' : 'Date range' }}
+                        </label>
+                        @if($leaveRequest->type === 'leave_credits_convert_to_cash')
+                            <p class="text-sm font-semibold text-gray-900">
+                                {{ $leaveRequest->start_date->format('M d, Y') }}
+                            </p>
+                            <p class="mt-1 text-xs text-gray-500">No date range — credits convert amount only.</p>
+                        @elseif($leaveRequest->isApproved())
                             <p class="text-sm font-semibold text-gray-900">
                                 {{ $leaveRequest->start_date->format('M d, Y') }}
                                 @if($leaveRequest->end_date && !$leaveRequest->start_date->isSameDay($leaveRequest->end_date))

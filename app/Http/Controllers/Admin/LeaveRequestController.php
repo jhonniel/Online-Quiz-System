@@ -344,10 +344,10 @@ class LeaveRequestController extends Controller
 
         $usedLeaveByUser = [];
         $approvedLeaveCreditRequests = LeaveRequest::whereIn('user_id', $userIds)
-            ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave'])
+            ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
             ->where('status', 'approved')
             ->whereYear('start_date', $currentYear)
-            ->get(['id', 'user_id', 'start_date', 'end_date']);
+            ->get(['id', 'user_id', 'start_date', 'end_date', 'type', 'reason']);
 
         foreach ($approvedLeaveCreditRequests as $leaveCreditRequest) {
             $usedLeaveByUser[$leaveCreditRequest->user_id] = ($usedLeaveByUser[$leaveCreditRequest->user_id] ?? 0)
@@ -434,7 +434,7 @@ class LeaveRequestController extends Controller
         $userId = (int) $leaveRequest->user_id;
         $type = (string) $leaveRequest->type;
 
-        if (in_array($type, ['leave', 'vacation_leave', 'sick_leave'], true)) {
+        if (in_array($type, ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'], true)) {
             $leaveCredits = $balanceContext['leave_credits'][$userId] ?? null;
             if ($leaveCredits === null) {
                 return '';
@@ -728,7 +728,7 @@ class LeaveRequestController extends Controller
             $usedSick = $this->sumApprovedLeaveDaysForUser($user->id, 'sick_leave', $currentYear);
             $usedLeaveCredits = $this->sumApprovedLeaveDaysForUser(
                 $user->id,
-                ['leave', 'vacation_leave', 'sick_leave'],
+                ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'],
                 $currentYear
             );
 
@@ -1666,7 +1666,7 @@ class LeaveRequestController extends Controller
                 );
 
                 $usedLeaveCredits = LeaveRequest::where('user_id', $employee->id)
-                    ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave'])
+                    ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
                     ->where('status', 'approved')
                     ->whereYear('start_date', $currentYear)
                     ->get()
@@ -3492,8 +3492,12 @@ class LeaveRequestController extends Controller
     /**
      * Inclusive day count for a leave request (start through end).
      */
-    private function leaveRequestInclusiveDayCount(LeaveRequest $leaveRequest): int
+    private function leaveRequestInclusiveDayCount(LeaveRequest $leaveRequest): int|float
     {
+        if ($leaveRequest->type === \App\Support\LeaveCreditsConvertToCash::TYPE) {
+            return \App\Support\LeaveCreditsConvertToCash::daysForRequest($leaveRequest);
+        }
+
         $start = Carbon::parse($leaveRequest->start_date)->startOfDay();
         $end = $leaveRequest->end_date
             ? Carbon::parse($leaveRequest->end_date)->startOfDay()
@@ -3541,19 +3545,19 @@ class LeaveRequestController extends Controller
      *
      * @param  string|list<string>  $types
      */
-    private function sumApprovedLeaveDaysForUser(int $userId, string|array $types, int $year): int
+    private function sumApprovedLeaveDaysForUser(int $userId, string|array $types, int $year): float
     {
         $types = is_array($types) ? $types : [$types];
 
-        return (int) LeaveRequest::query()
+        return (float) LeaveRequest::query()
             ->where('user_id', $userId)
             ->whereIn('type', $types)
             ->where('status', 'approved')
             ->whereYear('start_date', $year)
-            ->get(['start_date', 'end_date'])
+            ->get(['start_date', 'end_date', 'type', 'reason'])
             ->sum(fn (LeaveRequest $request) => min(
-                $this->leaveRequestInclusiveDayCount($request),
-                self::MAX_LEAVE_DTR_DAYS_PER_REQUEST
+                (float) $this->leaveRequestInclusiveDayCount($request),
+                (float) self::MAX_LEAVE_DTR_DAYS_PER_REQUEST
             ));
     }
 
@@ -3605,7 +3609,7 @@ class LeaveRequestController extends Controller
 
         $requestDays = (float) $leaveRequest->days;
 
-        if (in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'leave'], true)) {
+        if (in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'leave', 'leave_credits_convert_to_cash'], true)) {
             $requestTypeLabel = LeaveRequest::labelForType($leaveRequest->type);
             $allowance = (float) ($balances['leave']['allowance'] ?? 0);
             $used = (float) ($balances['leave']['used'] ?? 0);

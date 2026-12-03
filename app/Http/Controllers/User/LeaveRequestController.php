@@ -250,14 +250,29 @@ class LeaveRequestController extends Controller
         if ($user->isStaffMember()) {
             $allowedTypes[] = 'travel';
         }
+        if (\App\Support\LeaveCreditsConvertToCash::isEnabledFor($user)) {
+            $allowedTypes[] = \App\Support\LeaveCreditsConvertToCash::TYPE;
+        }
 
-        $startDateRules = ['required', 'date'];
-        $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
         $typeInput = $request->input('type');
+        $isConvertToCash = $typeInput === \App\Support\LeaveCreditsConvertToCash::TYPE;
+
+        // Convert-to-cash has no date range; filing date is stored as today for year/credit tracking.
+        if ($isConvertToCash) {
+            $request->merge([
+                'start_date' => now()->toDateString(),
+                'end_date' => now()->toDateString(),
+            ]);
+        }
+
+        $startDateRules = $isConvertToCash ? ['required', 'date'] : ['required', 'date'];
+        $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
         // Travel (employee): only today or past dates; full-access admin can file travel for any date via admin panel
         if ($typeInput === 'travel') {
             $startDateRules[] = 'before_or_equal:today';
             $endDateRules[] = 'before_or_equal:today';
+        } elseif ($isConvertToCash) {
+            // dates are system-filled; no future/past constraints needed
         } elseif ($this->usesStructuredHoursRequestFormat((string) $typeInput, $user)) {
             $lookbackDays = $this->overtimeLookbackDaysForRequest(
                 (string) $typeInput,
@@ -338,12 +353,26 @@ class LeaveRequestController extends Controller
             'wfh_tasks' => ['required_if:type,work_from_home', 'nullable', 'string', 'max:2000', new ClickUpTasksUrlsOnly],
             'offset_hours' => 'nullable|regex:/^\\d{2}:\\d{2}$/',
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
+            'convert_days' => [
+                Rule::requiredIf(fn () => (string) $request->input('type') === \App\Support\LeaveCreditsConvertToCash::TYPE),
+                'nullable',
+                'numeric',
+                'min:0.5',
+                'max:365',
+            ],
         ], $this->structuredHoursValidationMessages($hoursLabel));
 
         // Only employees can file travel; reject if someone bypasses the form
         if ($validated['type'] === 'travel' && $user->role !== 'employee') {
             return redirect()->back()
                 ->withErrors(['type' => 'Only employees can file travel leave requests.'])
+                ->withInput();
+        }
+
+        if ($validated['type'] === \App\Support\LeaveCreditsConvertToCash::TYPE
+            && ! \App\Support\LeaveCreditsConvertToCash::isEnabledFor($user)) {
+            return redirect()->back()
+                ->withErrors(['type' => 'Leave Credits Convert to Cash is not enabled for your account.'])
                 ->withInput();
         }
 
@@ -472,17 +501,25 @@ class LeaveRequestController extends Controller
             $reasonToStore = $details;
         } elseif ($validated['type'] === 'travel') {
             $reasonToStore = 'Location of travel: '.trim($validated['reason'] ?? '');
+        } elseif ($validated['type'] === \App\Support\LeaveCreditsConvertToCash::TYPE) {
+            $convertDays = round((float) ($validated['convert_days'] ?? 0), 2);
+            $reasonToStore = \App\Support\LeaveCreditsConvertToCash::buildReason(
+                $convertDays,
+                $validated['reason'] ?? null
+            );
         }
 
-        // Balance check: Vacation Leave, Sick Leave, Offset only (employees)
-        if (in_array($validated['type'], ['vacation_leave', 'sick_leave', 'offset']) && $user->isStaffMember()) {
+        // Balance check: Vacation Leave, Sick Leave, Convert to Cash, Offset only (employees)
+        if (in_array($validated['type'], ['vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash', 'offset'], true) && $user->isStaffMember()) {
             $startDate = \Carbon\Carbon::parse($validated['start_date']);
             $endDate = $validated['end_date']
                 ? \Carbon\Carbon::parse($validated['end_date'])
                 : $startDate;
-            $daysRequested = $startDate->diffInDays($endDate) + 1;
+            $daysRequested = $validated['type'] === \App\Support\LeaveCreditsConvertToCash::TYPE
+                ? round((float) ($validated['convert_days'] ?? 0), 2)
+                : ($startDate->diffInDays($endDate) + 1);
 
-            if (in_array($validated['type'], ['vacation_leave', 'sick_leave'], true)) {
+            if (in_array($validated['type'], ['vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'], true)) {
                 $bal = $this->getEmployeeLeaveBalances($user);
                 if ($bal['leave_remaining'] <= 0) {
                     return redirect()->back()
@@ -490,8 +527,12 @@ class LeaveRequestController extends Controller
                         ->withInput();
                 }
                 if ($daysRequested > $bal['leave_remaining']) {
+                    $field = $validated['type'] === \App\Support\LeaveCreditsConvertToCash::TYPE
+                        ? 'convert_days'
+                        : 'end_date';
+
                     return redirect()->back()
-                        ->withErrors(['end_date' => "You only have {$bal['leave_remaining']} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s)."])
+                        ->withErrors([$field => "You only have {$bal['leave_remaining']} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s)."])
                         ->withInput();
                 }
             } else {

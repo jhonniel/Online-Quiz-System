@@ -369,6 +369,19 @@
                                 @if($user->auto_tenure_leave_credits_last_tier)
                                     <p class="mt-2 text-xs font-medium text-emerald-800">Last applied tier: {{ \App\Support\EmployeeTenureLeaveCredits::tierLabel((int) $user->auto_tenure_leave_credits_last_tier) }}</p>
                                 @endif
+                                @php
+                                    $convertToCashEnabled = (bool) old('leave_credits_convert_to_cash_enabled', $user->leave_credits_convert_to_cash_enabled);
+                                @endphp
+                                <label class="mt-4 flex items-start gap-3 cursor-pointer group border-t border-indigo-100 pt-4">
+                                    <input type="checkbox" name="leave_credits_convert_to_cash_enabled" id="leave_credits_convert_to_cash_enabled" value="1"
+                                           {{ $convertToCashEnabled ? 'checked' : '' }}
+                                           class="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                                    <span>
+                                        <span class="block text-sm font-semibold text-gray-900 group-hover:text-indigo-900">Enable Leave Credits Convert to Cash</span>
+                                        <span class="block text-xs text-gray-600 mt-1">Off by default. When enabled, this employee can file Leave Credits Convert to Cash requests (amount only; requires approval and available leave credits).</span>
+                                    </span>
+                                </label>
+                                @error('leave_credits_convert_to_cash_enabled') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div>

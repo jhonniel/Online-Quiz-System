@@ -150,6 +150,7 @@ class LeaveRequest extends Model
             'offset',
             'additional_time',
             'travel',
+            'leave_credits_convert_to_cash',
             'other',
         ];
     }
@@ -173,7 +174,7 @@ class LeaveRequest extends Model
      */
     public static function hrViewableTypes(): array
     {
-        return ['vacation_leave', 'sick_leave'];
+        return ['vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'];
     }
 
     public static function isHrViewableType(?string $type): bool
@@ -417,6 +418,16 @@ class LeaveRequest extends Model
     {
         $lines = [];
 
+        if ($this->type === 'leave_credits_convert_to_cash') {
+            $days = \App\Support\LeaveCreditsConvertToCash::parseDaysFromReason($this->reason);
+            if ($days !== null) {
+                $label = \App\Support\LeaveCreditsConvertToCash::formatDays($days);
+                $lines[] = $label.' '.(((int) $days === 1 && abs($days - 1) < 0.001) ? 'day' : 'days').' to convert';
+            }
+
+            return $lines;
+        }
+
         if (! in_array($this->type, ['overtime', 'additional_time'], true)) {
             return $lines;
         }
@@ -446,6 +457,7 @@ class LeaveRequest extends Model
             'offset' => 'Offset',
             'additional_time' => 'Additional Time',
             'travel' => 'Travel',
+            'leave_credits_convert_to_cash' => 'Leave Credits Convert to Cash',
             'other' => 'Other',
         ];
     }
@@ -581,8 +593,12 @@ class LeaveRequest extends Model
     /**
      * Get the number of days.
      */
-    public function getDaysAttribute(): int
+    public function getDaysAttribute(): int|float
     {
+        if ($this->type === 'leave_credits_convert_to_cash') {
+            return \App\Support\LeaveCreditsConvertToCash::daysForRequest($this);
+        }
+
         if (! $this->end_date) {
             return 1;
         }
@@ -719,6 +735,13 @@ class LeaveRequest extends Model
      */
     public function getDurationDisplayLabelAttribute(): string
     {
+        if ($this->type === 'leave_credits_convert_to_cash') {
+            $d = \App\Support\LeaveCreditsConvertToCash::daysForRequest($this);
+            $label = \App\Support\LeaveCreditsConvertToCash::formatDays($d);
+
+            return $label.' '.(abs($d - 1.0) < 0.001 ? 'day to convert' : 'days to convert');
+        }
+
         if ($this->type === 'overtime') {
             $mins = $this->parseOvertimeTotalMinutesFromReason();
             if ($mins !== null) {

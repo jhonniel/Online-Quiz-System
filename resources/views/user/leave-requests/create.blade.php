@@ -59,6 +59,9 @@
                                 <option value="absent" {{ old('type') == 'absent' ? 'selected' : '' }}>Absent</option>
                                 <option value="overtime" {{ old('type') == 'overtime' ? 'selected' : '' }}>Overtime</option>
                                 <option value="offset" {{ old('type') == 'offset' ? 'selected' : '' }}>Offset</option>
+                                @if(\App\Support\LeaveCreditsConvertToCash::isEnabledFor(auth()->user()))
+                                    <option value="leave_credits_convert_to_cash" {{ old('type') == 'leave_credits_convert_to_cash' ? 'selected' : '' }}>Leave Credits Convert to Cash</option>
+                                @endif
                             @endif
                         </select>
                         @error('type')
@@ -73,7 +76,7 @@
                     </div>
 
                     <!-- Date Range -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div id="leave-date-range-section" class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label for="start_date" class="block text-sm font-medium text-gray-700 mb-2">
                                 Start Date <span class="text-red-500">*</span>
@@ -99,6 +102,35 @@
                                 Additional Time dates must be from the last 7 days through today only (no future dates).
                             </p>
                             @error('end_date')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <!-- Leave Credits Convert to Cash (visible only when enabled for this employee) -->
+                    <div id="convert-to-cash-section" class="space-y-4 hidden">
+                        <div class="border-t border-gray-200 pt-4 mt-4">
+                            <h2 class="text-sm font-semibold text-gray-900 mb-2">Leave Credits Convert to Cash</h2>
+                            <p class="text-xs text-gray-500 mb-3">
+                                Convert available leave credits to cash. No date range is required — enter how many credit days to convert. This still needs admin approval.
+                            </p>
+                        </div>
+                        <div>
+                            <label for="convert_days" class="block text-sm font-medium text-gray-700 mb-2">
+                                Days to Convert <span class="text-red-500">*</span>
+                            </label>
+                            <input type="number" name="convert_days" id="convert_days"
+                                   value="{{ old('convert_days') }}"
+                                   min="0.5" max="365" step="0.5"
+                                   placeholder="e.g. 1 or 2.5"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <p class="mt-1 text-xs text-gray-500">
+                                Must not exceed your remaining leave credits
+                                @if(isset($balances['leave_remaining']))
+                                    ({{ rtrim(rtrim(number_format((float) $balances['leave_remaining'], 2, '.', ''), '0'), '.') }} day(s) available)
+                                @endif.
+                            </p>
+                            @error('convert_days')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
@@ -504,7 +536,10 @@
     }
 
     const balances = JSON.parse(document.getElementById('leave-request-balances-json').textContent || 'null');
-    const balanceCheckTypes = ['vacation_leave', 'sick_leave', 'offset', 'work_from_home'];
+    const balanceCheckTypes = ['vacation_leave', 'sick_leave', 'offset', 'work_from_home', 'leave_credits_convert_to_cash'];
+    const dateRangeSection = document.getElementById('leave-date-range-section');
+    const convertToCashSection = document.getElementById('convert-to-cash-section');
+    const convertDaysInput = document.getElementById('convert_days');
     @if(isset($balances['work_from_home']))
     const wfhBalanceUrl = @json(route('user.leave-requests.wfh-balance'));
 
@@ -546,7 +581,9 @@
     }
     function hasNoBalanceForType(type) {
         if (!balances || !balanceCheckTypes.includes(type)) return false;
-        if (type === 'vacation_leave' || type === 'sick_leave') return (balances.leave_remaining || 0) <= 0;
+        if (type === 'vacation_leave' || type === 'sick_leave' || type === 'leave_credits_convert_to_cash') {
+            return (balances.leave_remaining || 0) <= 0;
+        }
         if (type === 'work_from_home') {
             const remaining = parseFloat(balances.work_from_home_remaining ?? balances.work_from_home?.remaining ?? 0);
             if (remaining <= 0) {
@@ -836,6 +873,25 @@
             offsetSection.classList.add('hidden');
         }
 
+        if (typeSelect.value === 'leave_credits_convert_to_cash') {
+            if (convertToCashSection) convertToCashSection.classList.remove('hidden');
+            if (dateRangeSection) dateRangeSection.classList.add('hidden');
+            if (startDateInput) {
+                startDateInput.required = false;
+                startDateInput.value = leaveDateBounds.today;
+            }
+            if (endDateInput) {
+                endDateInput.required = false;
+                endDateInput.value = leaveDateBounds.today;
+            }
+            if (convertDaysInput) convertDaysInput.required = true;
+        } else {
+            if (convertToCashSection) convertToCashSection.classList.add('hidden');
+            if (dateRangeSection) dateRangeSection.classList.remove('hidden');
+            if (startDateInput) startDateInput.required = true;
+            if (convertDaysInput) convertDaysInput.required = false;
+        }
+
         if (travelSection) {
             if (typeSelect.value === 'travel') {
                 travelSection.classList.remove('hidden');
@@ -927,6 +983,9 @@
     if (offsetHoursInput) {
         offsetHoursInput.addEventListener('input', updateNoBalancePrompt);
     }
+    if (convertDaysInput) {
+        convertDaysInput.addEventListener('input', updateNoBalancePrompt);
+    }
     // Initialize on page load (for validation errors / old input)
     const oldType = '{{ old("type") }}';
     if (!isStructuredHoursType(oldType) && oldType !== 'travel' && oldType !== 'sick_leave') {
@@ -970,6 +1029,7 @@
         if (wfhMode) wfhMode.required = type === 'work_from_home';
         if (wfhAddress) wfhAddress.required = type === 'work_from_home';
         if (wfhTasks) wfhTasks.required = type === 'work_from_home';
+        if (convertDaysInput) convertDaysInput.required = type === 'leave_credits_convert_to_cash';
     }
 
     function updateOvertimeTravelTimeRequirements() {
