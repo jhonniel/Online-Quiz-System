@@ -377,8 +377,8 @@
                                            {{ $convertToCashEnabled ? 'checked' : '' }}
                                            class="mt-1 h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
                                     <span>
-                                        <span class="block text-sm font-semibold text-gray-900 group-hover:text-indigo-900">Enable Leave Credits Convert to Cash</span>
-                                        <span class="block text-xs text-gray-600 mt-1">Off by default. When enabled, this employee can file Leave Credits Convert to Cash requests (amount only; requires approval and available leave credits).</span>
+                                        <span class="block text-sm font-semibold text-gray-900 group-hover:text-indigo-900">Manually enable Leave Credits Convert to Cash</span>
+                                        <span class="block text-xs text-gray-600 mt-1">Employees with leave credit balance get this automatically. Use this to manually enable it for an employee who does not currently have credits (they still need credits remaining to submit a request).</span>
                                     </span>
                                 </label>
                                 @error('leave_credits_convert_to_cash_enabled') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror

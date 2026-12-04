@@ -6,7 +6,10 @@ use App\Models\LeaveRequest;
 use App\Models\User;
 
 /**
- * Leave Credits Convert to Cash — admin-enabled employee filing (no dates; days amount only).
+ * Leave Credits Convert to Cash — employee filing (no dates; days amount only).
+ *
+ * Available when the employee has remaining leave credits (auto), or when an admin
+ * manually enables it. Filing still requires remaining credits.
  */
 final class LeaveCreditsConvertToCash
 {
@@ -14,7 +17,22 @@ final class LeaveCreditsConvertToCash
 
     public static function isEnabledFor(User $user): bool
     {
-        return $user->isStaffMember() && (bool) $user->leave_credits_convert_to_cash_enabled;
+        if (! $user->isStaffMember()) {
+            return false;
+        }
+
+        // Admin can manually enable for a specific employee.
+        if ((bool) $user->leave_credits_convert_to_cash_enabled) {
+            return true;
+        }
+
+        // Auto-enable when the employee has remaining leave credit balance.
+        return self::remainingLeaveCredits($user) > 0;
+    }
+
+    public static function remainingLeaveCredits(User $user): float
+    {
+        return (float) (StaffLeaveCredits::summaryForUser($user)['remaining'] ?? 0);
     }
 
     public static function buildReason(float $days, ?string $additionalReason = null): string

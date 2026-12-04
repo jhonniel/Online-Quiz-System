@@ -169,8 +169,22 @@
                         </div>
                         <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
                             <p class="text-xs font-semibold text-gray-700 uppercase tracking-wide">Leave Credits Convert to Cash</p>
+                            @php
+                                $convertToCashAvailable = \App\Support\LeaveCreditsConvertToCash::isEnabledFor($user);
+                                $convertToCashRemaining = \App\Support\LeaveCreditsConvertToCash::remainingLeaveCredits($user);
+                            @endphp
                             <p class="mt-1 text-xs text-gray-600">
-                                {{ $user->leave_credits_convert_to_cash_enabled ? 'Enabled by admin' : 'Disabled (default)' }}
+                                @if($user->leave_credits_convert_to_cash_enabled)
+                                    Manually enabled by admin
+                                @elseif($convertToCashRemaining > 0)
+                                    Auto-enabled (has leave credit balance)
+                                @else
+                                    Not available (no leave credit balance)
+                                @endif
+                            </p>
+                            <p class="mt-1 text-xs text-gray-600">
+                                Remaining credits: {{ rtrim(rtrim(number_format($convertToCashRemaining, 2, '.', ''), '0'), '.') ?: '0' }} day(s)
+                                · Filing available: {{ $convertToCashAvailable ? 'Yes' : 'No' }}
                             </p>
                         </div>
                     </div>
