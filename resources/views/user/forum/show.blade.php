@@ -38,13 +38,7 @@ function parseMentions($content) {
 
                             <div class="flex items-center space-x-4 text-sm text-gray-500 mb-4">
                                 <div class="flex items-center">
-                                    @if($forum->admin->profile_picture)
-                                        <img class="h-6 w-6 rounded-full object-cover mr-2" src="{{ $forum->admin->getProfilePictureUrl() }}" alt="{{ $forum->admin->name }}">
-                                    @else
-                                        <div class="h-6 w-6 bg-indigo-100 rounded-full flex items-center justify-center mr-2">
-                                            <span class="text-indigo-600 font-semibold text-xs">{{ $forum->admin->getInitials() }}</span>
-                                        </div>
-                                    @endif
+                                    <img class="h-6 w-6 rounded-full object-cover mr-2 bg-indigo-100" src="{{ $forum->admin->getProfilePictureUrl() }}" alt="{{ $forum->admin->name }}">
                                     <span><x-user-name :user="$forum->admin" :size="14" /></span>
                                 </div>
                                 <span>•</span>
@@ -168,13 +162,7 @@ function parseMentions($content) {
                             <div class="border-l-4 border-indigo-200 pl-4" data-comment-id="{{ $comment->id }}">
                                 <div class="flex items-start space-x-3">
                                     <div class="flex-shrink-0">
-                                        @if($comment->user->profile_picture)
-                                            <img class="h-8 w-8 rounded-full object-cover" src="{{ $comment->user->getProfilePictureUrl() }}" alt="{{ $comment->user->name }}">
-                                        @else
-                                            <div class="h-8 w-8 bg-indigo-100 rounded-full flex items-center justify-center">
-                                                <span class="text-indigo-600 font-semibold text-xs">{{ $comment->user->getInitials() }}</span>
-                                            </div>
-                                        @endif
+                                        <img class="h-8 w-8 rounded-full object-cover bg-indigo-100" src="{{ $comment->user->getProfilePictureUrl() }}" alt="{{ $comment->user->name }}">
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div class="flex items-center space-x-2 mb-1">
@@ -256,13 +244,7 @@ function parseMentions($content) {
                                                 @foreach($comment->replies as $reply)
                                                     <div class="flex items-start space-x-3" data-comment-id="{{ $reply->id }}">
                                                         <div class="flex-shrink-0">
-                                                            @if($reply->user->profile_picture)
-                                                                <img class="h-6 w-6 rounded-full object-cover" src="{{ $reply->user->getProfilePictureUrl() }}" alt="{{ $reply->user->name }}">
-                                                            @else
-                                                                <div class="h-6 w-6 bg-gray-100 rounded-full flex items-center justify-center">
-                                                                    <span class="text-gray-600 font-semibold text-xs">{{ $reply->user->getInitials() }}</span>
-                                                                </div>
-                                                            @endif
+                                                            <img class="h-6 w-6 rounded-full object-cover bg-indigo-100" src="{{ $reply->user->getProfilePictureUrl() }}" alt="{{ $reply->user->name }}">
                                                         </div>
                                                         <div class="flex-1 min-w-0">
                                                             <div class="flex items-center space-x-2 mb-1">

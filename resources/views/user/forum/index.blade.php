@@ -64,13 +64,7 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-4 text-sm text-gray-500">
                                     <div class="flex items-center">
-                                        @if($thread->admin->profile_picture)
-                                            <img class="h-5 w-5 rounded-full object-cover mr-2" src="{{ $thread->admin->getProfilePictureUrl() }}" alt="{{ $thread->admin->name }}">
-                                        @else
-                                            <div class="h-5 w-5 bg-indigo-100 rounded-full flex items-center justify-center mr-2">
-                                                <span class="text-indigo-600 font-semibold text-xs">{{ $thread->admin->getInitials() }}</span>
-                                            </div>
-                                        @endif
+                                        <img class="h-5 w-5 rounded-full object-cover mr-2 bg-indigo-100" src="{{ $thread->admin->getProfilePictureUrl() }}" alt="{{ $thread->admin->name }}">
                                         <span><x-user-name :user="$thread->admin" :size="14" /></span>
                                     </div>
                                     <span>•</span>

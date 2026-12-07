@@ -285,17 +285,9 @@
                                  data-friend-list-item data-search-text="{{ strtolower(trim($request->user->name.' '.$request->user->email.' '.($request->user->department?->name ?? ''))) }}">
                                 <div class="flex items-center space-x-3">
                                     <div class="flex-shrink-0">
-                                        @if($request->user->profile_picture)
-                                            <img src="{{ $request->user->getProfilePictureUrl() }}"
-                                                 alt="{{ $request->user->name }}"
-                                                 class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">
-                                        @else
-                                            <div class="w-10 h-10 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                                                <span class="text-white font-semibold text-sm">
-                                                    {{ $request->user->getInitials() }}
-                                                </span>
-                                            </div>
-                                        @endif
+                                        <img src="{{ $request->user->getProfilePictureUrl() }}"
+                                             alt="{{ $request->user->name }}"
+                                             class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm bg-indigo-100">
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-gray-900 truncate"><x-user-name :user="$request->user" /></p>
@@ -343,17 +335,9 @@
                                  data-friend-list-item data-search-text="{{ strtolower(trim($request->friend->name.' '.$request->friend->email.' '.($request->friend->department?->name ?? ''))) }}">
                                 <div class="flex items-center space-x-3">
                                     <div class="flex-shrink-0">
-                                        @if($request->friend->profile_picture)
-                                            <img src="{{ $request->friend->getProfilePictureUrl() }}"
-                                                 alt="{{ $request->friend->name }}"
-                                                 class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">
-                                        @else
-                                            <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                                                <span class="text-white font-semibold text-sm">
-                                                    {{ $request->friend->getInitials() }}
-                                                </span>
-                                            </div>
-                                        @endif
+                                        <img src="{{ $request->friend->getProfilePictureUrl() }}"
+                                             alt="{{ $request->friend->name }}"
+                                             class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm bg-indigo-100">
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-gray-900 truncate"><x-user-name :user="$request->friend" /></p>
@@ -513,11 +497,7 @@
                     const email = escapeHtml(user.email);
                     const university = user.university ? escapeHtml(String(user.university)) : '';
                     const safeAttrName = rawName.replace(/"/g, '&quot;');
-                    const avatar = user.profile_picture_url
-                        ? `<img src="${escapeHtml(user.profile_picture_url)}" alt="${name}" class="w-12 h-12 rounded-full object-cover border-2 border-gray-200 shadow-sm">`
-                        : `<div class="w-12 h-12 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full flex items-center justify-center border-2 border-gray-200 shadow-sm">
-                                <span class="text-white font-semibold text-lg">${escapeHtml(rawName.charAt(0).toUpperCase())}</span>
-                           </div>`;
+                    const avatar = `<img src="${escapeHtml(user.profile_picture_url)}" alt="${name}" class="w-12 h-12 rounded-full object-cover border-2 border-gray-200 shadow-sm bg-indigo-100">`;
                     let action = '';
                     if (user.friendship_status === 'accepted') {
                         action = `

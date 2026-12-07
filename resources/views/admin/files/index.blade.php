@@ -86,6 +86,35 @@
         </div>
     @endif
 
+    <!-- Search -->
+    <form method="GET" action="{{ url('/admin/files') }}" class="mb-6">
+        @if(!empty($currentFolder))
+            <input type="hidden" name="folder_id" value="{{ $currentFolder->id }}">
+        @endif
+        <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </span>
+                <input type="search" name="search" value="{{ $search ?? '' }}"
+                       placeholder="Search folders, filenames, descriptions, and PDF text…"
+                       class="block w-full h-11 sm:h-10 pl-10 pr-3 rounded-lg border border-gray-300 text-base sm:text-sm placeholder-gray-400 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex items-center justify-center h-11 sm:h-10 px-4 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 whitespace-nowrap">Search</button>
+                @if(!empty($search))
+                    <a href="{{ url('/admin/files' . (!empty($currentFolder) ? '?' . http_build_query(['folder_id' => $currentFolder->id]) : '')) }}"
+                       class="inline-flex items-center justify-center h-11 sm:h-10 px-4 rounded-lg text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 whitespace-nowrap">Clear</a>
+                @endif
+            </div>
+        </div>
+        @if(!empty($isSearch))
+            <p class="mt-2 text-sm text-gray-500">
+                Showing results for “{{ $search }}” across all folders, file names, and indexed PDF content.
+            </p>
+        @endif
+    </form>
+
     <!-- Files and Folders Grid -->
     <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
         @if($files->count() > 0)
@@ -116,6 +145,11 @@
                                 </div>
                                 <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->name }}">{{ $item->name }}</h3>
                                 <p class="text-xs text-gray-500 mt-1">Folder</p>
+                                @if(!empty($isSearch))
+                                    <p class="text-xs text-gray-400 mt-0.5 truncate" title="{{ $item->folder->name ?? 'Home' }}">
+                                        In: {{ $item->folder->name ?? 'Home' }}
+                                    </p>
+                                @endif
                                 <p class="text-xs text-gray-600 mt-0.5" title="Owner">Owner: {{ $item->uploader->name ?? 'N/A' }}</p>
                             </a>
 
@@ -178,9 +212,14 @@
                                         </div>
                                     @endif
                                 </div>
-                                <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->name }}">{{ $item->name }}</h3>
+                                <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->original_name ?: $item->name }}">{{ $item->name }}</h3>
                                 <p class="text-xs font-medium text-indigo-600 mt-1">{{ $item->display_type_label }}</p>
                                 <p class="text-xs text-gray-500 mt-0.5">{{ $item->formatted_size }}</p>
+                                @if(!empty($isSearch))
+                                    <p class="text-xs text-gray-400 mt-0.5 truncate" title="{{ $item->folder->name ?? 'Home' }}">
+                                        In: {{ $item->folder->name ?? 'Home' }}
+                                    </p>
+                                @endif
                                 <p class="text-xs text-gray-600 mt-0.5" title="Owner">Owner: {{ $item->uploader->name ?? 'N/A' }}</p>
                             </div>
                         @endif
@@ -227,8 +266,12 @@
                 <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-4l-2-2H5a2 2 0 00-2 2z"></path>
                 </svg>
-                <h3 class="mt-2 text-sm font-medium text-gray-900">No files or folders</h3>
-                <p class="mt-1 text-sm text-gray-500">Get started by uploading a file or creating a folder.</p>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">
+                    {{ !empty($isSearch) ? 'No matching files or folders' : 'No files or folders' }}
+                </h3>
+                <p class="mt-1 text-sm text-gray-500">
+                    {{ !empty($isSearch) ? 'Try a different search term, or clear the search to browse folders.' : 'Get started by uploading a file or creating a folder.' }}
+                </p>
             </div>
         @endif
     </div>

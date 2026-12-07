@@ -179,13 +179,7 @@
                                                {{ in_array((string) $user->id, array_map('strval', old('user_ids', [])), true) ? 'checked' : '' }}
                                                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
                                         <div class="ml-3 flex items-center">
-                                            @if($user->profile_picture)
-                                                <img class="h-8 w-8 rounded-full" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
-                                            @else
-                                                <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center">
-                                                    <span class="text-xs font-medium text-gray-700">{{ substr($user->name, 0, 1) }}</span>
-                                                </div>
-                                            @endif
+                                            <img class="h-8 w-8 rounded-full object-cover bg-indigo-100" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
                                             <div class="ml-3">
                                                 <div class="text-sm font-medium text-gray-900"><x-user-name :user="$user" /></div>
                                                 <div class="text-sm text-gray-500">{{ $user->email }}</div>

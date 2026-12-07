@@ -47,13 +47,7 @@
                 <h3 class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Recipient</h3>
                 <div class="flex items-center space-x-3">
                     @if($notification->user)
-                        @if($notification->user->profile_picture ?? null)
-                            <img class="h-10 w-10 rounded-full" src="{{ $notification->user->getProfilePictureUrl() }}" alt="{{ $notification->user->name }}">
-                        @else
-                            <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <span class="text-sm font-medium text-indigo-700">{{ substr($notification->user->name, 0, 1) }}</span>
-                            </div>
-                        @endif
+                        <img class="h-10 w-10 rounded-full object-cover bg-indigo-100" src="{{ $notification->user->getProfilePictureUrl() }}" alt="{{ $notification->user->name }}">
                         <div>
                             <p class="text-sm font-medium text-gray-900"><x-user-name :user="$notification->user" /></p>
                             <p class="text-sm text-gray-500">{{ $notification->user->email }}</p>

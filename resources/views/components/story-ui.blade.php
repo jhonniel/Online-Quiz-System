@@ -304,15 +304,9 @@ window.StoryUI = (function () {
         document.getElementById('story-viewer-name').textContent = viewerUser.name;
         const avatar = document.getElementById('story-viewer-avatar');
         const initials = document.getElementById('story-viewer-initials');
-        if (viewerUser.profile_picture_url) {
-            avatar.src = viewerUser.profile_picture_url;
-            avatar.classList.remove('hidden');
-            initials.classList.add('hidden');
-        } else {
-            avatar.classList.add('hidden');
-            initials.textContent = viewerUser.initials || '?';
-            initials.classList.remove('hidden');
-        }
+        avatar.src = viewerUser.profile_picture_url;
+        avatar.classList.remove('hidden');
+        initials.classList.add('hidden');
     }
 
     async function openUser(userId, fromAdvance = false) {

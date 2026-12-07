@@ -85,17 +85,9 @@
                                 <div class="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-3 hover:shadow-md transition-all duration-200" data-friend-request>
                                     <div class="flex items-center space-x-3">
                                         <div class="flex-shrink-0">
-                                            @if($request->user->profile_picture)
-                                                <img src="{{ $request->user->getProfilePictureUrl() }}"
-                                                     alt="{{ $request->user->name }}"
-                                                     class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">
-                                            @else
-                                                <div class="w-10 h-10 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                                                    <span class="text-white font-semibold text-sm">
-                                                        {{ $request->user->getInitials() }}
-                                                    </span>
-                                                </div>
-                                            @endif
+                                            <img src="{{ $request->user->getProfilePictureUrl() }}"
+                                                 alt="{{ $request->user->name }}"
+                                                 class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm bg-indigo-100">
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <p class="text-sm font-medium text-gray-900 truncate"><x-user-name :user="$request->user" :size="16" /></p>
@@ -504,7 +496,7 @@
                     const friend = data.friend;
                     const avatar = document.getElementById('view-friend-avatar');
                     const imageBtn = document.getElementById('view-friend-image-btn');
-                    currentFriendImageUrl = friend.profile_picture_url || null;
+                    currentFriendImageUrl = friend.profile_picture_url;
                     currentFriendImageName = friend.name || 'Friend';
 
                     const ringClass = friend.has_story
@@ -514,36 +506,22 @@
                         ? `window.StoryUI && window.StoryUI.openUser(${friend.id})`
                         : 'openFriendImagePreview()';
 
-                    if (friend.profile_picture_url) {
-                        avatar.innerHTML = `
-                            <div class="${ringClass} rounded-full p-[3px] inline-block">
-                                <button type="button"
-                                        onclick="${avatarClick}"
-                                        class="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 block"
-                                        title="${friend.has_story ? 'View story' : 'View profile image'}">
-                                    <span class="block w-32 h-32 rounded-full overflow-hidden bg-white ring-4 ring-white shadow-lg">
-                                        <img src="${escapeHtml(friend.profile_picture_url)}"
-                                             alt="${escapeHtml(friend.name)}"
-                                             class="w-full h-full object-cover group-hover:opacity-90 transition-opacity">
-                                    </span>
-                                </button>
-                            </div>
-                        `;
-                        imageBtn.classList.toggle('hidden', friend.has_story);
-                        imageBtn.onclick = openFriendImagePreview;
-                    } else {
-                        avatar.innerHTML = `
-                            <div class="${ringClass} rounded-full p-[3px] inline-block">
-                                <button type="button"
-                                        ${friend.has_story ? `onclick="window.StoryUI && window.StoryUI.openUser(${friend.id})"` : ''}
-                                        class="block w-32 h-32 rounded-full overflow-hidden bg-gradient-to-br from-green-400 to-emerald-600 ring-4 ring-white shadow-lg flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-                                    <span class="text-white font-semibold text-3xl">${escapeHtml(friend.initials)}</span>
-                                </button>
-                            </div>
-                        `;
-                        imageBtn.classList.add('hidden');
-                        imageBtn.onclick = null;
-                    }
+                    avatar.innerHTML = `
+                        <div class="${ringClass} rounded-full p-[3px] inline-block">
+                            <button type="button"
+                                    onclick="${avatarClick}"
+                                    class="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 block"
+                                    title="${friend.has_story ? 'View story' : 'View profile image'}">
+                                <span class="block w-32 h-32 rounded-full overflow-hidden bg-white ring-4 ring-white shadow-lg">
+                                    <img src="${escapeHtml(friend.profile_picture_url)}"
+                                         alt="${escapeHtml(friend.name)}"
+                                         class="w-full h-full object-cover group-hover:opacity-90 transition-opacity">
+                                </span>
+                            </button>
+                        </div>
+                    `;
+                    imageBtn.classList.toggle('hidden', friend.has_story);
+                    imageBtn.onclick = openFriendImagePreview;
 
                     const viewFriendName = document.getElementById('view-friend-name');
                     if (viewFriendName) {

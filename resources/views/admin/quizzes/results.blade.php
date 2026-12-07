@@ -187,13 +187,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
                                         <div class="flex-shrink-0 h-9 w-9">
-                                            @if($user->profile_picture)
-                                                <img class="h-9 w-9 rounded-full object-cover" src="{{ Storage::url($user->profile_picture) }}" alt="{{ $user->name }}">
-                                            @else
-                                                <div class="h-9 w-9 rounded-full bg-indigo-100 flex items-center justify-center">
-                                                    <span class="text-sm font-semibold text-indigo-700">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
-                                                </div>
-                                            @endif
+                                            <img class="h-9 w-9 rounded-full object-cover bg-indigo-100" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
                                         </div>
                                         <div class="ml-3 min-w-0">
                                             <div class="text-sm font-medium text-gray-900 truncate"><x-user-name :user="$user" :size="16" /></div>

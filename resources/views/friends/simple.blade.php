@@ -36,17 +36,9 @@
                         @foreach($friends as $friend)
                             <div class="p-3 border border-gray-200 rounded-lg">
                                 <div class="flex items-center space-x-3">
-                                    @if($friend->profile_picture)
-                                        <img src="{{ $friend->getProfilePictureUrl() }}"
-                                             alt="{{ $friend->name }}"
-                                             class="w-10 h-10 rounded-full object-cover">
-                                    @else
-                                        <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                            <span class="text-indigo-600 font-semibold text-sm">
-                                                {{ $friend->getInitials() }}
-                                            </span>
-                                        </div>
-                                    @endif
+                                    <img src="{{ $friend->getProfilePictureUrl() }}"
+                                         alt="{{ $friend->name }}"
+                                         class="w-10 h-10 rounded-full object-cover bg-indigo-100">
                                     <div class="flex-1">
                                         <p class="font-medium text-gray-900">{{ $friend->name }}</p>
                                         <p class="text-sm text-gray-500">{{ $friend->email }}</p>
@@ -75,17 +67,9 @@
                             <div class="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-3">
-                                        @if($request->user->profile_picture)
-                                            <img src="{{ $request->user->getProfilePictureUrl() }}"
-                                                 alt="{{ $request->user->name }}"
-                                                 class="w-10 h-10 rounded-full object-cover">
-                                        @else
-                                            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                                <span class="text-indigo-600 font-semibold text-sm">
-                                                    {{ $request->user->getInitials() }}
-                                                </span>
-                                            </div>
-                                        @endif
+                                        <img src="{{ $request->user->getProfilePictureUrl() }}"
+                                             alt="{{ $request->user->name }}"
+                                             class="w-10 h-10 rounded-full object-cover bg-indigo-100">
                                         <div>
                                             <p class="font-medium text-gray-900"><x-user-name :user="$request->user" /></p>
                                             <p class="text-sm text-gray-500">{{ $request->user->email }}</p>

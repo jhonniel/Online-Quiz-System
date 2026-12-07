@@ -410,13 +410,7 @@
                                            class="user-checkbox h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
                                 </label>
                                 <a href="{{ url('/admin/users/' . $user->id) }}" class="flex-1 min-w-0 flex gap-3">
-                                    @if($user->profile_picture)
-                                        <img class="h-12 w-12 rounded-full object-cover flex-shrink-0" src="{{ $user->getProfilePictureUrl() }}" alt="">
-                                    @else
-                                        <div class="h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                                            <span class="text-sm font-medium text-indigo-600">{{ $user->getInitials() }}</span>
-                                        </div>
-                                    @endif
+                                    <img class="h-12 w-12 rounded-full object-cover flex-shrink-0 bg-indigo-100" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
                                     <div class="min-w-0 flex-1">
                                         <p class="font-medium text-gray-900 truncate"><x-user-name :user="$user" :size="16" /></p>
                                         <p class="text-sm text-gray-500 truncate">{{ $user->email }}</p>
@@ -549,13 +543,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-3">
                                         <a href="{{ url('/admin/users/' . $user->id) }}" class="flex-shrink-0 h-9 w-9 hover:opacity-80">
-                                            @if($user->profile_picture)
-                                                <img class="h-9 w-9 rounded-full object-cover" src="{{ $user->getProfilePictureUrl() }}" alt="">
-                                            @else
-                                                <div class="h-9 w-9 rounded-full bg-indigo-100 flex items-center justify-center">
-                                                    <span class="text-xs font-medium text-indigo-600">{{ $user->getInitials() }}</span>
-                                                </div>
-                                            @endif
+                                            <img class="h-9 w-9 rounded-full object-cover bg-indigo-100" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
                                         </a>
                                         <div class="min-w-0">
                                             <a href="{{ url('/admin/users/' . $user->id) }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline truncate block"><x-user-name :user="$user" :size="16" /></a>

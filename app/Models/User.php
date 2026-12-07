@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\MailConfigService;
 use App\Support\AdminPermissionAreas;
+use App\Support\UserMultiavatar;
 use App\Support\UserRoles;
 use App\Support\UserThemeColor;
 use Carbon\Carbon;
@@ -774,9 +775,25 @@ class User extends Authenticatable
         cache()->forget("user_total_score_{$this->id}");
     }
 
+    public function hasCustomProfilePicture(): bool
+    {
+        return filled($this->profile_picture);
+    }
+
     public function getProfilePictureUrl(): string
     {
-        return $this->buildStorageUrl($this->profile_picture);
+        if ($this->hasCustomProfilePicture()) {
+            $url = $this->buildStorageUrl($this->profile_picture);
+            if ($url !== '') {
+                return $url;
+            }
+        }
+
+        return Cache::remember(
+            'user_multiavatar_uri_'.$this->id,
+            now()->addDays(7),
+            fn () => UserMultiavatar::dataUriFor($this)
+        );
     }
 
     public function getCoverPhotoUrl(): string

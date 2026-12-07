@@ -27,13 +27,7 @@
     <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-700 rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-6 text-white">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
-                @if($user->profile_picture)
-                    <img class="h-14 w-14 rounded-full object-cover flex-shrink-0 border-2 border-white/30" src="{{ $user->getProfilePictureUrl() }}" alt="">
-                @else
-                    <div class="h-14 w-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                        <span class="text-xl font-semibold">{{ $user->getInitials() }}</span>
-                    </div>
-                @endif
+                <img class="h-14 w-14 rounded-full object-cover flex-shrink-0 border-2 border-white/30 bg-indigo-100" src="{{ $user->getProfilePictureUrl() }}" alt="{{ $user->name }}">
                 <div class="min-w-0 flex-1">
                     <x-user-name :user="$user" :size="14" as="h1" class="text-xl sm:text-2xl font-bold text-white" />
                     <p class="text-indigo-100 text-sm truncate mt-0.5">{{ $user->email }}</p>

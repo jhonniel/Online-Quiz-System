@@ -675,12 +675,7 @@ function loadAssignedUsers(quizId) {
                 userDiv.innerHTML = `
                     <div class="flex items-center space-x-3">
                         <div class="flex-shrink-0">
-                            ${assignment.user.profile_picture ?
-                                `<img src="${assignment.user.profile_picture_url}" alt="${assignment.user.name}" class="w-10 h-10 rounded-full object-cover">` :
-                                `<div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                    <span class="text-indigo-600 font-semibold text-sm">${assignment.user.name.charAt(0).toUpperCase()}</span>
-                                </div>`
-                            }
+                            `<img src="${assignment.user.profile_picture_url}" alt="${assignment.user.name}" class="w-10 h-10 rounded-full object-cover bg-indigo-100">`
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="text-sm font-medium text-gray-900">${assignment.user.name}</div>

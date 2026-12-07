@@ -253,17 +253,9 @@
                         <div class="flex items-center w-full" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <a href="{{ url('/profile') }}" class="flex items-center flex-1 hover:bg-gray-700 rounded-md p-1 transition-colors duration-200" :class="sidebarCollapsed ? 'justify-center' : ''">
                                 <div class="flex-shrink-0">
-                                    @if(auth()->user()->profile_picture)
-                                        <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                             alt="{{ auth()->user()->name }}"
-                                             class="h-10 w-10 rounded-full object-cover">
-                                    @else
-                                        <div class="h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                            <span class="text-indigo-600 font-semibold text-sm">
-                                                {{ auth()->user()->getInitials() }}
-                                            </span>
-                                        </div>
-                                    @endif
+                                    <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                         alt="{{ auth()->user()->name }}"
+                                         class="h-10 w-10 rounded-full object-cover bg-indigo-100">
                                 </div>
                                 <div class="flex-1 transition-opacity duration-300" :class="sidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100 ml-3'">
                                     <p class="text-sm font-medium text-white"><x-user-name :user="auth()->user()" :size="16" class="text-white" /></p>
@@ -670,17 +662,9 @@
                     <div class="flex-shrink-0 flex border-t border-gray-700 p-4">
                         <div class="flex items-center w-full">
                             <div class="flex-shrink-0">
-                                @if(auth()->user()->profile_picture)
-                                    <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                         alt="{{ auth()->user()->name }}"
-                                         class="h-10 w-10 rounded-full object-cover">
-                                @else
-                                    <div class="h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                        <span class="text-indigo-600 font-semibold text-sm">
-                                            {{ auth()->user()->getInitials() }}
-                                        </span>
-                                    </div>
-                                @endif
+                                <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                     alt="{{ auth()->user()->name }}"
+                                     class="h-10 w-10 rounded-full object-cover bg-indigo-100">
                             </div>
                             <div class="ml-3 flex-1">
                                 <p class="text-sm font-medium text-white"><x-user-name :user="auth()->user()" :size="16" class="text-white" /></p>
@@ -810,15 +794,9 @@
                     <!-- User Profile Dropdown -->
                     <div class="relative" x-data="{ open: false }">
                         <button @click="open = !open" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 p-1">
-                            @if(auth()->user()->profile_picture)
-                                <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                     alt="{{ auth()->user()->name }}"
-                                     class="h-8 w-8 rounded-full object-cover">
-                            @else
-                                <div class="h-8 w-8 bg-indigo-600 rounded-full flex items-center justify-center">
-                                    <span class="text-white text-sm font-medium">{{ auth()->user()->getInitials() }}</span>
-                                </div>
-                            @endif
+                            <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                 alt="{{ auth()->user()->name }}"
+                                 class="h-8 w-8 rounded-full object-cover bg-indigo-100">
                             <span class="hidden sm:block text-gray-700 font-medium text-sm"><x-user-name :user="auth()->user()" :size="16" /></span>
                             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

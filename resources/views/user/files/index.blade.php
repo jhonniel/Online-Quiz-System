@@ -34,7 +34,38 @@
         </nav>
     @endif
 
-    <x-user-dashboard-section title="Your files" description="Browse folders, upload, share, and download.">
+    <form method="GET" action="{{ url('/files') }}" class="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        @if(!empty($currentFolder))
+            <input type="hidden" name="folder_id" value="{{ $currentFolder->id }}">
+        @endif
+        <div class="flex flex-col gap-2 sm:flex-row">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </span>
+                <input type="search" name="search" value="{{ $search ?? '' }}"
+                       placeholder="Search folders, filenames, descriptions, and PDF text…"
+                       class="block w-full min-h-[44px] rounded-lg border border-slate-300 pl-10 pr-3 text-base text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500 sm:h-10 sm:min-h-0 sm:text-sm" />
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 touch-manipulation sm:h-10 sm:min-h-0 sm:flex-none">Search</button>
+                @if(!empty($search))
+                    <a href="{{ url('/files' . (!empty($currentFolder) ? '?folder_id=' . $currentFolder->id : '')) }}"
+                       class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-slate-100 px-4 text-sm font-medium text-slate-700 hover:bg-slate-200 touch-manipulation sm:h-10 sm:min-h-0 sm:flex-none">Clear</a>
+                @endif
+            </div>
+        </div>
+        @if(!empty($isSearch))
+            <p class="mt-2 text-sm text-slate-500">
+                Showing results for “{{ $search }}” across folders you can access, file names, and indexed PDF content.
+            </p>
+        @endif
+    </form>
+
+    <x-user-dashboard-section
+        title="{{ !empty($isSearch) ? 'Search results' : 'Your files' }}"
+        description="{{ !empty($isSearch) ? 'Matches from folder names, filenames, descriptions, and PDF text.' : 'Browse folders, upload, share, and download.' }}"
+    >
         <div class="overflow-visible -mx-1 sm:-mx-0">
             @if($files->count() > 0)
                 <div class="grid grid-cols-2 gap-2 p-1 sm:grid-cols-3 sm:gap-4 sm:p-2 md:grid-cols-4 lg:grid-cols-5">
@@ -49,6 +80,11 @@
                                     </div>
                                     <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->name }}">{{ $item->name }}</h3>
                                     <p class="text-xs text-gray-500 mt-1">Folder</p>
+                                    @if(!empty($isSearch))
+                                        <p class="text-xs text-gray-400 mt-0.5 truncate" title="{{ $item->folder->name ?? 'Home' }}">
+                                            In: {{ $item->folder->name ?? 'Home' }}
+                                        </p>
+                                    @endif
                                 </a>
                             @else
                                 <div class="text-center">
@@ -103,9 +139,14 @@
                                         @endif
                                     </div>
 
-                                    <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->name }}">{{ $item->name }}</h3>
+                                    <h3 class="text-sm font-medium text-gray-900 truncate" title="{{ $item->original_name ?: $item->name }}">{{ $item->name }}</h3>
                                     <p class="text-xs font-medium text-indigo-600 mt-1">{{ $item->display_type_label }}</p>
                                     <p class="text-xs text-gray-500 mt-0.5">{{ $item->formatted_size }}</p>
+                                    @if(!empty($isSearch))
+                                        <p class="text-xs text-gray-400 mt-0.5 truncate" title="{{ $item->folder->name ?? 'Home' }}">
+                                            In: {{ $item->folder->name ?? 'Home' }}
+                                        </p>
+                                    @endif
                                 </div>
                             @endif
 
@@ -157,8 +198,12 @@
                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-4l-2-2H5a2 2 0 00-2 2z" />
                     </svg>
-                    <h3 class="mt-2 text-sm font-medium text-gray-900">No files or folders</h3>
-                    <p class="mt-1 text-sm text-gray-500">Start by uploading a file or creating a folder.</p>
+                    <h3 class="mt-2 text-sm font-medium text-gray-900">
+                        {{ !empty($isSearch) ? 'No matching files or folders' : 'No files or folders' }}
+                    </h3>
+                    <p class="mt-1 text-sm text-gray-500">
+                        {{ !empty($isSearch) ? 'Try a different search term, or clear the search to browse folders.' : 'Start by uploading a file or creating a folder.' }}
+                    </p>
                 </div>
             @endif
         </div>

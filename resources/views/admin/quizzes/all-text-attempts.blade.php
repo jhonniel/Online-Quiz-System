@@ -110,15 +110,9 @@
                             <tr class="hover:bg-gray-50/80 transition-colors" id="row-attempt-{{ $attempt->id }}">
                                 <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center gap-3 min-w-[180px]">
-                                        @if($attempt->user->profile_picture)
-                                            <img class="h-9 w-9 rounded-full object-cover ring-2 ring-white shadow-sm"
-                                                 src="{{ Storage::url($attempt->user->profile_picture) }}"
-                                                 alt="{{ $attempt->user->name }}">
-                                        @else
-                                            <div class="h-9 w-9 rounded-full bg-indigo-100 flex items-center justify-center ring-2 ring-white shadow-sm shrink-0">
-                                                <span class="text-sm font-semibold text-indigo-700">{{ strtoupper(substr($attempt->user->name, 0, 1)) }}</span>
-                                            </div>
-                                        @endif
+                                        <img class="h-9 w-9 rounded-full object-cover ring-2 ring-white shadow-sm bg-indigo-100 shrink-0"
+                                             src="{{ $attempt->user->getProfilePictureUrl() }}"
+                                             alt="{{ $attempt->user->name }}">
                                         <div class="min-w-0">
                                             <div class="text-sm font-medium text-gray-900 truncate"><x-user-name :user="$attempt->user" /></div>
                                             <div class="text-xs text-gray-500 truncate">{{ $attempt->user->email }}</div>

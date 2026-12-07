@@ -268,13 +268,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center">
                                             <div class="flex-shrink-0 h-10 w-10">
-                                                @if($student['user']->profile_picture)
-                                                    <img class="h-10 w-10 rounded-full" src="{{ Storage::url($student['user']->profile_picture) }}" alt="{{ $student['user']->name }}">
-                                                @else
-                                                    <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-                                                        <span class="text-sm font-medium text-gray-700">{{ substr($student['user']->name, 0, 1) }}</span>
-                                                    </div>
-                                                @endif
+                                                <img class="h-10 w-10 rounded-full object-cover bg-indigo-100" src="{{ $student['user']->getProfilePictureUrl() }}" alt="{{ $student['user']->name }}">
                                             </div>
                                             <div class="ml-4">
                                                 <div class="text-sm font-medium text-gray-900">{{ $student['user']->name }}</div>
@@ -380,13 +374,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center">
                                             <div class="flex-shrink-0 h-10 w-10">
-                                                @if($performer['user']->profile_picture)
-                                                    <img class="h-10 w-10 rounded-full" src="{{ Storage::url($performer['user']->profile_picture) }}" alt="{{ $performer['user']->name }}">
-                                                @else
-                                                    <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-                                                        <span class="text-sm font-medium text-gray-700">{{ substr($performer['user']->name, 0, 1) }}</span>
-                                                    </div>
-                                                @endif
+                                                <img class="h-10 w-10 rounded-full object-cover bg-indigo-100" src="{{ $performer['user']->getProfilePictureUrl() }}" alt="{{ $performer['user']->name }}">
                                             </div>
                                             <div class="ml-4">
                                                 <div class="text-sm font-medium text-gray-900">{{ $performer['user']->name }}</div>
@@ -651,13 +639,7 @@
                                                     <td class="px-4 py-3 whitespace-nowrap">
                                                         <div class="flex items-center">
                                                             <div class="flex-shrink-0 h-8 w-8">
-                                                                @if($attempt->user->profile_picture)
-                                                                    <img class="h-8 w-8 rounded-full" src="{{ Storage::url($attempt->user->profile_picture) }}" alt="{{ $attempt->user->name }}">
-                                                                @else
-                                                                    <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center">
-                                                                        <span class="text-sm font-medium text-gray-700">{{ substr($attempt->user->name, 0, 1) }}</span>
-                                                                    </div>
-                                                                @endif
+                                                                <img class="h-8 w-8 rounded-full object-cover bg-indigo-100" src="{{ $attempt->user->getProfilePictureUrl() }}" alt="{{ $attempt->user->name }}">
                                                             </div>
                                                             <div class="ml-3">
                                                                 <div class="text-sm font-medium text-gray-900"><x-user-name :user="$attempt->user" /></div>
@@ -744,13 +726,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center">
                                             <div class="flex-shrink-0 h-8 w-8">
-                                                @if($score['user']->profile_picture)
-                                                    <img class="h-8 w-8 rounded-full" src="{{ Storage::url($score['user']->profile_picture) }}" alt="{{ $score['user']->name }}">
-                                                @else
-                                                    <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center">
-                                                        <span class="text-sm font-medium text-gray-700">{{ substr($score['user']->name, 0, 1) }}</span>
-                                                    </div>
-                                                @endif
+                                                <img class="h-8 w-8 rounded-full object-cover bg-indigo-100" src="{{ $score['user']->getProfilePictureUrl() }}" alt="{{ $score['user']->name }}">
                                             </div>
                                             <div class="ml-3">
                                                 <div class="text-sm font-medium text-gray-900">{{ $score['user']->name }}</div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\User;
+use App\Support\FileStorageSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -99,6 +100,8 @@ class FileController extends Controller
         }
 
         $folderId = $request->get('folder_id');
+        $search = trim((string) $request->input('search', ''));
+        $isSearch = $search !== '';
         $currentFolder = null;
         $userId = auth()->id();
 
@@ -113,9 +116,16 @@ class FileController extends Controller
             }
         }
 
-        // Get files and folders in current folder
-        // IMPORTANT: if user can open the folder, they can see EVERYTHING inside it.
-        if ($folderId) {
+        if ($isSearch) {
+            $query = File::query()
+                ->with(['uploader', 'sharedWith', 'folder'])
+                ->orderBy('type', 'desc')
+                ->orderBy('name', 'asc');
+            FileStorageSearch::scopeVisibleToUser($query, (int) $userId);
+            FileStorageSearch::apply($query, $search);
+        } elseif ($folderId) {
+            // Get files and folders in current folder
+            // IMPORTANT: if user can open the folder, they can see EVERYTHING inside it.
             $query = File::where('folder_id', $folderId)
                 ->with(['uploader', 'sharedWith'])
                 ->orderBy('type', 'desc')
@@ -135,11 +145,11 @@ class FileController extends Controller
                 ->orderBy('name', 'asc');
         }
 
-        $files = $query->paginate(20);
+        $files = $query->paginate(20)->appends($request->only(['search', 'folder_id']));
 
         // Get breadcrumb path
         $breadcrumbs = [];
-        if ($currentFolder) {
+        if ($currentFolder && ! $isSearch) {
             $folder = $currentFolder;
             while ($folder) {
                 array_unshift($breadcrumbs, $folder);
@@ -154,7 +164,14 @@ class FileController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role']);
 
-        return view('user.files.index', compact('files', 'currentFolder', 'breadcrumbs', 'users'));
+        return view('user.files.index', compact(
+            'files',
+            'currentFolder',
+            'breadcrumbs',
+            'users',
+            'search',
+            'isSearch'
+        ));
     }
 
     /**
@@ -267,7 +284,7 @@ class FileController extends Controller
         $path = $file->storeAs($fileDirSpaces, $filename, $assetDisk);
 
         // Create file record (no thumbnails here, admin side already handles images if needed)
-        File::create([
+        $fileModel = File::create([
             'name' => pathinfo($originalName, PATHINFO_FILENAME),
             'original_name' => $originalName,
             'path' => $path,
@@ -278,6 +295,7 @@ class FileController extends Controller
             'uploaded_by' => $userId,
             'description' => $request->description,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -398,6 +416,7 @@ class FileController extends Controller
             'uploaded_by' => $userId,
             'description' => $validated['description'] ?? null,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         return response()->json([
             'success' => true,
@@ -672,6 +691,7 @@ class FileController extends Controller
             'uploaded_by' => $userId,
             'description' => $validated['description'] ?? null,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         return response()->json([
             'success' => true,

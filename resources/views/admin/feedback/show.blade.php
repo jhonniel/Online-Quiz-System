@@ -187,13 +187,7 @@
                     <h3 class="text-lg font-medium text-gray-900 mb-4">User Information</h3>
                     <div class="flex items-center space-x-3 mb-4">
                         <div class="flex-shrink-0 h-12 w-12">
-                            @if($feedback->user->profile_picture)
-                                <img class="h-12 w-12 rounded-full" src="{{ Storage::url($feedback->user->profile_picture) }}" alt="{{ $feedback->user->name }}">
-                            @else
-                                <div class="h-12 w-12 rounded-full bg-gray-300 flex items-center justify-center">
-                                    <span class="text-lg font-medium text-gray-700">{{ substr($feedback->user->name, 0, 1) }}</span>
-                                </div>
-                            @endif
+                            <img class="h-12 w-12 rounded-full object-cover bg-indigo-100" src="{{ $feedback->user->getProfilePictureUrl() }}" alt="{{ $feedback->user->name }}">
                         </div>
                         <div>
                             <div class="text-sm font-medium text-gray-900"><x-user-name :user="$feedback->user" :size="16" /></div>

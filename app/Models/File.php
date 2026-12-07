@@ -23,6 +23,7 @@ class File extends Model
         'folder_id',
         'uploaded_by',
         'description',
+        'search_text',
         'is_public',
     ];
 

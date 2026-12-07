@@ -72,7 +72,7 @@ class FriendshipController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'department' => $user->department?->name,
-                'profile_picture_url' => $user->profile_picture ? $user->getProfilePictureUrl() : null,
+                'profile_picture_url' => $user->getProfilePictureUrl(),
                 'initials' => $user->getInitials(),
                 'profile_verified' => $user->hasVerifiedBadge(),
                 'has_story' => $ring['has_story'],

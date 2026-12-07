@@ -116,17 +116,9 @@
                                             <div class="relative" x-data="{ open: false }">
                                                 <button @click="open = !open" class="flex items-center space-x-3 focus:outline-none">
                                                     <!-- Profile Picture -->
-                                                    @if(auth()->user()->profile_picture)
-                                                        <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                                             alt="{{ auth()->user()->name }}"
-                                                             class="w-10 h-10 rounded-full object-cover border-2 border-gray-200 hover:border-indigo-500 transition-colors">
-                                                    @else
-                                                        <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center border-2 border-gray-200 hover:border-indigo-500 transition-colors">
-                                                            <span class="text-indigo-600 font-semibold text-sm">
-                                                                {{ auth()->user()->getInitials() }}
-                                                            </span>
-                                                        </div>
-                                                    @endif
+                                                    <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                                         alt="{{ auth()->user()->name }}"
+                                                         class="w-10 h-10 rounded-full object-cover border-2 border-gray-200 hover:border-indigo-500 transition-colors bg-indigo-100">
                                                     <div class="flex flex-col text-left">
                                                         <span class="text-sm font-medium text-gray-900"><x-user-name :user="auth()->user()" :size="16" /></span>
                                                         <span class="text-xs text-gray-500">Click to edit</span>

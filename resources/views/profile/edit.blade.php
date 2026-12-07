@@ -25,17 +25,9 @@
                         <div class="mt-6 flex items-center space-x-6">
                             <!-- Current Profile Picture -->
                             <div class="relative">
-                                @if(auth()->user()->profile_picture)
-                                    <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                         alt="{{ auth()->user()->name }}"
-                                         class="w-20 h-20 rounded-full object-cover">
-                                @else
-                                    <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center">
-                                        <span class="text-indigo-600 font-semibold text-xl">
-                                            {{ auth()->user()->getInitials() }}
-                                        </span>
-                                    </div>
-                                @endif
+                                <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                     alt="{{ auth()->user()->name }}"
+                                     class="w-20 h-20 rounded-full object-cover bg-indigo-100">
                             </div>
 
                             <!-- Upload Form -->
@@ -46,13 +38,14 @@
                                            name="profile_picture"
                                            accept="image/*"
                                            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                                    <p class="mt-1 text-xs text-gray-500">Without a custom photo, a unique Multiavatar is shown automatically.</p>
                                     <x-input-error class="mt-2" :messages="$errors->get('profile_picture')" />
                                 </div>
                                 <x-primary-button>{{ __('Upload Picture') }}</x-primary-button>
                             </form>
 
                             <!-- Remove Picture Button -->
-                            @if(auth()->user()->profile_picture)
+                            @if(auth()->user()->hasCustomProfilePicture())
                                 <form method="post" action="{{ route('profile.picture.remove') }}">
                                     @csrf
                                     @method('delete')

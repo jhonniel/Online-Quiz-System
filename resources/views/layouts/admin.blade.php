@@ -209,11 +209,9 @@
                         <!-- User Menu -->
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 p-1">
-                                <div class="w-7 h-7 sm:w-8 sm:h-8 bg-indigo-600 rounded-full flex items-center justify-center">
-                                    <span class="text-white text-xs sm:text-sm font-medium">
-                                        {{ auth()->user()->name[0] }}
-                                    </span>
-                                </div>
+                                <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                                     alt="{{ auth()->user()->name }}"
+                                     class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover bg-indigo-100">
                                 <span class="hidden sm:block text-gray-700 font-medium text-sm"><x-user-name :user="auth()->user()" :size="16" /></span>
                                 <svg class="w-3 h-3 sm:w-4 sm:h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

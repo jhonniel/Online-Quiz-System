@@ -321,13 +321,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
                                         <div class="flex-shrink-0 h-10 w-10">
-                                            @if($feedback->user->profile_picture)
-                                                <img class="h-10 w-10 rounded-full object-cover" src="{{ Storage::url($feedback->user->profile_picture) }}" alt="{{ $feedback->user->name }}">
-                                            @else
-                                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                                    <span class="text-sm font-medium text-indigo-600">{{ substr($feedback->user->name, 0, 1) }}</span>
-                                                </div>
-                                            @endif
+                                            <img class="h-10 w-10 rounded-full object-cover bg-indigo-100" src="{{ $feedback->user->getProfilePictureUrl() }}" alt="{{ $feedback->user->name }}">
                                         </div>
                                         <div class="ml-4">
                                             <div class="text-sm font-medium text-gray-900"><x-user-name :user="$feedback->user" :size="16" /></div>

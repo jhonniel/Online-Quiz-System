@@ -69,17 +69,9 @@
                     <h3 class="text-lg font-medium text-gray-900 mb-4">Profile Picture</h3>
                     <div class="flex items-center space-x-6">
                         <div class="relative">
-                            @if($user->profile_picture)
-                                <img id="profile-preview" src="{{ $user->getProfilePictureUrl() }}"
-                                     alt="Profile Picture"
-                                     class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg">
-                            @else
-                                <div id="profile-placeholder" class="w-24 h-24 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full border-4 border-white shadow-lg flex items-center justify-center">
-                                    <span class="text-white font-bold text-xl">
-                                        {{ $user->getInitials() }}
-                                    </span>
-                                </div>
-                            @endif
+                            <img id="profile-preview" src="{{ $user->getProfilePictureUrl() }}"
+                                 alt="Profile Picture"
+                                 class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg bg-indigo-100">
                         </div>
 
                         <div class="flex flex-col space-y-2">
@@ -90,8 +82,9 @@
                                 Upload Profile Picture
                             </label>
                             <input type="file" id="profile_picture" name="profile_picture" accept="image/*" class="hidden" onchange="previewProfilePicture(this)">
+                            <p class="text-xs text-gray-500">Without a custom photo, a unique Multiavatar is shown automatically.</p>
 
-                            @if($user->profile_picture)
+                            @if($user->hasCustomProfilePicture())
                                 <button type="button" onclick="removeProfilePicture()" class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -619,15 +612,15 @@ function removeProfilePicture() {
         .then(data => {
             if (data.success) {
                 const preview = document.getElementById('profile-preview');
-                const placeholder = document.getElementById('profile-placeholder');
-
-                if (preview) {
-                    preview.outerHTML = `<div id="profile-placeholder" class="w-24 h-24 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded-full border-4 border-white shadow-lg flex items-center justify-center">
-                        <span class="text-white font-bold text-xl">{{ $user->getInitials() }}</span>
-                    </div>`;
+                if (preview && data.profile_picture_url) {
+                    preview.src = data.profile_picture_url;
+                } else if (data.profile_picture_url) {
+                    location.reload();
+                    return;
                 }
 
                 ToastNotification.success(data.message);
+                setTimeout(() => location.reload(), 600);
             }
         })
         .catch(error => {

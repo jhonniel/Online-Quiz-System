@@ -133,15 +133,9 @@
                                 <div class="flex items-center space-x-4">
                                     <!-- Profile Picture -->
                                     <div class="relative">
-                                        @if($user->profile_picture ?? null)
-                                            <img src="{{ $user->getProfilePictureUrl() }}" 
-                                                 alt="{{ $user->name }}" 
-                                                 class="w-24 h-24 rounded-full border-4 border-white shadow-xl object-cover ring-4 ring-white ring-opacity-50">
-                                        @else
-                                            <div class="w-24 h-24 rounded-full border-4 border-white shadow-xl bg-white flex items-center justify-center ring-4 ring-white ring-opacity-50">
-                                                <span class="text-3xl font-bold text-indigo-600">{{ $user->getInitials() }}</span>
-                                            </div>
-                                        @endif
+                                        <img src="{{ $user->getProfilePictureUrl() }}"
+                                             alt="{{ $user->name }}"
+                                             class="w-24 h-24 rounded-full border-4 border-white shadow-xl object-cover ring-4 ring-white ring-opacity-50 bg-indigo-100">
                                         <!-- Status Indicator -->
                                         <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full border-4 border-white {{ $user->is_active ? 'bg-green-500' : 'bg-red-500' }} shadow-lg"></div>
                                     </div>

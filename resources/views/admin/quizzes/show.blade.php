@@ -328,13 +328,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center">
                                             <div class="flex-shrink-0 h-10 w-10">
-                                                @if($assignment->user->profile_picture)
-                                                    <img class="h-10 w-10 rounded-full object-cover" src="{{ $assignment->user->getProfilePictureUrl() }}" alt="{{ $assignment->user->name }}">
-                                                @else
-                                                    <div class="h-10 w-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                                        <span class="text-indigo-600 font-semibold text-sm">{{ $assignment->user->getInitials() }}</span>
-                                                    </div>
-                                                @endif
+                                                <img class="h-10 w-10 rounded-full object-cover bg-indigo-100" src="{{ $assignment->user->getProfilePictureUrl() }}" alt="{{ $assignment->user->name }}">
                                             </div>
                                             <div class="ml-4">
                                                 <div class="text-sm font-medium text-gray-900"><x-user-name :user="$assignment->user" /></div>

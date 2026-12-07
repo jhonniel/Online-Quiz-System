@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\File;
 use App\Models\User;
+use App\Support\FileStorageSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +82,8 @@ class FileController extends Controller
     public function index(Request $request)
     {
         $folderId = $request->get('folder_id');
+        $search = trim((string) $request->input('search', ''));
+        $isSearch = $search !== '';
         $currentFolder = null;
         $userId = auth()->id();
 
@@ -91,7 +94,14 @@ class FileController extends Controller
                 ->firstOrFail();
         }
 
-        if ($folderId) {
+        if ($isSearch) {
+            // Global search: folder names, filenames, descriptions, and PDF text
+            $query = File::query()
+                ->with(['uploader', 'sharedWith', 'folder'])
+                ->orderBy('type', 'desc')
+                ->orderBy('name', 'asc');
+            FileStorageSearch::apply($query, $search);
+        } elseif ($folderId) {
             $query = File::where('folder_id', $folderId)
                 ->with(['uploader', 'sharedWith'])
                 ->orderBy('type', 'desc')
@@ -104,11 +114,11 @@ class FileController extends Controller
                 ->orderBy('name', 'asc');
         }
 
-        $files = $query->paginate(20);
+        $files = $query->paginate(20)->appends($request->only(['search', 'folder_id']));
 
         // Get breadcrumb path
         $breadcrumbs = [];
-        if ($currentFolder) {
+        if ($currentFolder && ! $isSearch) {
             $folder = $currentFolder;
             while ($folder) {
                 array_unshift($breadcrumbs, $folder);
@@ -126,7 +136,15 @@ class FileController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.files.index', compact('files', 'currentFolder', 'breadcrumbs', 'allFolders', 'users'));
+        return view('admin.files.index', compact(
+            'files',
+            'currentFolder',
+            'breadcrumbs',
+            'allFolders',
+            'users',
+            'search',
+            'isSearch'
+        ));
     }
 
     /**
@@ -194,7 +212,7 @@ class FileController extends Controller
         }
 
         // Create file record
-        File::create([
+        $fileModel = File::create([
             'name' => pathinfo($originalName, PATHINFO_FILENAME),
             'original_name' => $originalName,
             'path' => $path,
@@ -206,6 +224,7 @@ class FileController extends Controller
             'uploaded_by' => auth()->id(),
             'description' => $request->description,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         // Return JSON response for AJAX requests
         if ($request->ajax() || $request->wantsJson()) {
@@ -323,6 +342,7 @@ class FileController extends Controller
             'uploaded_by' => $userId,
             'description' => $validated['description'] ?? null,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         // Optional: generate thumbnail for images (only if reasonably small)
         try {
@@ -601,6 +621,7 @@ class FileController extends Controller
             'uploaded_by' => $userId,
             'description' => $validated['description'] ?? null,
         ]);
+        FileStorageSearch::dispatchPdfIndex($fileModel);
 
         // Generate thumbnail for images (only if reasonably small)
         try {

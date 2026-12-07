@@ -38,9 +38,9 @@
             <h3 class="text-lg font-medium text-gray-900 mb-2">Account</h3>
             <div class="flex items-center space-x-4">
                 <div class="flex-shrink-0 h-12 w-12">
-                    <div class="h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
-                        <span class="text-indigo-600 font-medium">{{ $user->getInitials() }}</span>
-                    </div>
+                    <img src="{{ $user->getProfilePictureUrl() }}"
+                         alt="{{ $user->name }}"
+                         class="h-12 w-12 rounded-full object-cover bg-indigo-100">
                 </div>
                 <div>
                     <div class="text-sm font-medium text-gray-900"><x-user-name :user="$user" /></div>

@@ -224,12 +224,14 @@ class ProfileController extends Controller
                 }
             }
             $user->update(['profile_picture' => null]);
+            $user->refresh();
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Profile picture removed successfully!',
             'type' => 'success',
+            'profile_picture_url' => $user->getProfilePictureUrl(),
         ]);
     }
 

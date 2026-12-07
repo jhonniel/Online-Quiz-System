@@ -160,13 +160,7 @@
                         <td class="px-6 py-4 whitespace-nowrap hidden md:table-cell">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0 h-8 w-8">
-                                    @if($thread->admin->profile_picture)
-                                        <img class="h-8 w-8 rounded-full object-cover" src="{{ $thread->admin->getProfilePictureUrl() }}" alt="{{ $thread->admin->name }}">
-                                    @else
-                                        <div class="h-8 w-8 bg-indigo-100 rounded-full flex items-center justify-center">
-                                            <span class="text-indigo-600 font-semibold text-xs">{{ $thread->admin->getInitials() }}</span>
-                                        </div>
-                                    @endif
+                                    <img class="h-8 w-8 rounded-full object-cover bg-indigo-100" src="{{ $thread->admin->getProfilePictureUrl() }}" alt="{{ $thread->admin->name }}">
                                 </div>
                                 <div class="ml-3">
                                     <p class="text-sm font-medium text-gray-900">{{ $thread->admin->name }}</p>
