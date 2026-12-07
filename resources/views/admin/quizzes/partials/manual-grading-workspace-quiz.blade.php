@@ -104,7 +104,9 @@
                                         class="group text-left rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-indigo-400 hover:shadow-md hover:ring-2 hover:ring-indigo-100 transition-all">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="flex items-center gap-3 min-w-0">
-                                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors">{{ strtoupper(substr($uName, 0, 1)) }}</span>
+                                            <img src="{{ $u->getProfilePictureUrl() }}"
+                                                 alt="{{ $uName }}"
+                                                 class="h-11 w-11 shrink-0 rounded-full object-cover bg-indigo-100 ring-2 ring-transparent group-hover:ring-indigo-400 transition-all">
                                             <div class="min-w-0">
                                                 <div class="flex flex-wrap items-center gap-1.5">
                                                     <h3 class="text-sm font-bold text-gray-900 truncate">{{ $uName }}</h3>

@@ -830,11 +830,9 @@
                     @forelse($onlineUsers as $session)
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-2 sm:p-3 bg-gray-50 rounded-lg gap-2">
                             <div class="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
-                                <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-                                    <span class="text-indigo-600 font-semibold text-xs sm:text-sm">
-                                        {{ substr($session->user->name, 0, 1) }}
-                                    </span>
-                                </div>
+                                <img src="{{ $session->user->getProfilePictureUrl() }}"
+                                     alt="{{ $session->user->name }}"
+                                     class="w-8 h-8 rounded-full object-cover bg-indigo-100 flex-shrink-0">
                                 <div class="min-w-0 flex-1">
                                     <p class="text-xs sm:text-sm font-medium text-gray-900 truncate"><x-user-name :user="$session->user" /></p>
                                     <p class="text-xs text-gray-500 truncate hidden sm:block">{{ $session->user->email }}</p>

@@ -37,11 +37,9 @@
                     </a>
                     <div class="flex items-center space-x-3 min-w-0">
                         <div class="relative">
-                            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                <span class="text-indigo-600 font-semibold text-sm">
-                                    {{ strtoupper(substr($ticket->user->name, 0, 2)) }}
-                                </span>
-                            </div>
+                            <img src="{{ $ticket->user->getProfilePictureUrl() }}"
+                                 alt="{{ $ticket->user->name }}"
+                                 class="w-10 h-10 rounded-full object-cover bg-indigo-100">
                             <!-- Status indicator -->
                             <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white {{ $ticket->user->getStatusBadgeClass() }} flex items-center justify-center">
                                 <span class="text-xs">{{ $ticket->user->getStatusIcon() }}</span>
@@ -75,17 +73,17 @@
                     <div class="flex {{ $message->isFromAdmin() ? 'justify-end' : 'justify-start' }} mb-4">
                         <div class="max-w-xs lg:max-w-md">
                             <div class="flex items-end space-x-2 {{ $message->isFromAdmin() ? 'flex-row-reverse space-x-reverse' : '' }}">
-                                <div class="w-8 h-8 {{ $message->isFromAdmin() ? 'bg-indigo-600' : 'bg-gray-300' }} rounded-full flex items-center justify-center">
-                                    @if($message->isFromAdmin())
+                                @if($message->isFromAdmin())
+                                    <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
                                         <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                         </svg>
-                                    @else
-                                        <span class="text-gray-600 font-semibold text-xs">
-                                            {{ strtoupper(substr($message->user->name, 0, 2)) }}
-                                        </span>
-                                    @endif
-                                </div>
+                                    </div>
+                                @else
+                                    <img src="{{ $message->user->getProfilePictureUrl() }}"
+                                         alt="{{ $message->user->name }}"
+                                         class="w-8 h-8 rounded-full object-cover bg-gray-200">
+                                @endif
                                 <div class="flex flex-col {{ $message->isFromAdmin() ? 'items-end' : 'items-start' }}">
                                     <div class="px-4 py-2 rounded-lg {{ $message->isFromAdmin() ? 'bg-indigo-600 text-white' : 'bg-white text-gray-900' }} shadow-sm">
                                         <p class="text-sm">{{ $message->message }}</p>

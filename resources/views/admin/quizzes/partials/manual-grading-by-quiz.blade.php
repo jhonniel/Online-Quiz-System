@@ -29,7 +29,7 @@
                 'role' => $user->role ?? '',
                 'roleLabel' => $user->getRoleLabel(),
                 'roleBadgeClass' => $user->getRoleBadgeClass(),
-                'initial' => strtoupper(substr($name, 0, 1)),
+                'avatarUrl' => $user->getProfilePictureUrl(),
                 'pending' => (int) $g['pending_count'],
                 'latestTs' => $latest ? \Illuminate\Support\Carbon::parse($latest)->timestamp : 0,
             ];

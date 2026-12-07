@@ -556,9 +556,10 @@
                             @if($task->assignments->count() > 0)
                             <div class="flex -space-x-2">
                                 @foreach($task->assignments->take(3) as $assignment)
-                                <div class="w-6 h-6 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-medium" title="{{ $assignment->user->name }}">
-                                    {{ substr($assignment->user->name, 0, 1) }}
-                                </div>
+                                <img src="{{ $assignment->user->getProfilePictureUrl() }}"
+                                     alt="{{ $assignment->user->name }}"
+                                     class="w-6 h-6 rounded-full object-cover bg-indigo-100 ring-2 ring-white"
+                                     title="{{ $assignment->user->name }}">
                                 @endforeach
                                 @if($task->assignments->count() > 3)
                                 <div class="w-6 h-6 bg-gray-400 rounded-full flex items-center justify-center text-white text-xs font-medium">
@@ -626,9 +627,10 @@
                                 @if($task->assignments->count() > 0)
                                 <div class="flex -space-x-2">
                                     @foreach($task->assignments->take(3) as $assignment)
-                                    <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-medium border-2 border-white" title="{{ $assignment->user->name }}">
-                                        {{ substr($assignment->user->name, 0, 1) }}
-                                    </div>
+                                    <img src="{{ $assignment->user->getProfilePictureUrl() }}"
+                                         alt="{{ $assignment->user->name }}"
+                                         class="w-8 h-8 rounded-full object-cover bg-indigo-100 border-2 border-white"
+                                         title="{{ $assignment->user->name }}">
                                     @endforeach
                                     @if($task->assignments->count() > 3)
                                     <div class="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center text-white text-xs font-medium border-2 border-white">

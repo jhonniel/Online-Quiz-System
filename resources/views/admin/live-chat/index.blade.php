@@ -148,11 +148,9 @@
                         <div class="flex items-center justify-between mb-3 sm:mb-4">
                             <div class="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
                                 <div class="relative flex-shrink-0">
-                                    <div class="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                        <span class="text-indigo-600 font-semibold text-xs sm:text-sm">
-                                            {{ strtoupper(substr($ticket->user->name, 0, 2)) }}
-                                        </span>
-                                    </div>
+                                    <img src="{{ $ticket->user->getProfilePictureUrl() }}"
+                                         alt="{{ $ticket->user->name }}"
+                                         class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover bg-indigo-100">
                                     <!-- Status indicator -->
                                     <div class="absolute -bottom-1 -right-1 w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-white {{ $ticket->user->getStatusBadgeClass() }} flex items-center justify-center">
                                         <span class="text-xs">{{ $ticket->user->getStatusIcon() }}</span>

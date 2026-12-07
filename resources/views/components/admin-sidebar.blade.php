@@ -164,11 +164,9 @@
     <!-- User Info at Bottom -->
     <div class="p-4 bg-gray-800 border-t border-gray-700 flex-shrink-0">
         <div class="flex items-center" :class="sidebarCollapsed ? 'justify-center' : 'space-x-3'">
-            <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
-                <span class="text-white text-sm font-medium">
-                    {{ auth()->user()->name[0] }}
-                </span>
-            </div>
+            <img src="{{ auth()->user()->getProfilePictureUrl() }}"
+                 alt="{{ auth()->user()->name }}"
+                 class="w-8 h-8 rounded-full object-cover bg-indigo-100">
             <div class="flex-1 min-w-0 transition-opacity duration-300" :class="sidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'">
                 <p class="text-sm font-medium text-white truncate"><x-user-name :user="auth()->user()" :size="16" class="text-white" /></p>
                 <p class="text-xs text-gray-400 truncate">{{ auth()->user()->getRoleLabel() }}</p>

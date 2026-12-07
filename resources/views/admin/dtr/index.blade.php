@@ -327,11 +327,9 @@
                                 <div class="px-6 py-2 bg-white">
                                     <div class="flex items-center mb-2">
                                         <div class="flex-shrink-0 h-8 w-8">
-                                            <div class="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                                                <span class="text-indigo-600 font-medium text-xs">
-                                                    {{ substr($employeeGroup['employee']->name, 0, 1) }}
-                                                </span>
-                                            </div>
+                                            <img src="{{ $employeeGroup['employee']->getProfilePictureUrl() }}"
+                                                 alt="{{ $employeeGroup['employee']->name }}"
+                                                 class="h-8 w-8 rounded-full object-cover bg-indigo-100">
                                         </div>
                                         <div class="ml-3 flex-1">
                                             <div class="flex flex-wrap items-center gap-2">

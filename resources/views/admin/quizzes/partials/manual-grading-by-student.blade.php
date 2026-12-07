@@ -13,7 +13,7 @@
             'role' => $user->role ?? '',
             'roleLabel' => $user->getRoleLabel(),
             'roleBadgeClass' => $user->getRoleBadgeClass(),
-            'initial' => strtoupper(substr($name, 0, 1)),
+            'avatarUrl' => $user->getProfilePictureUrl(),
             'quizCount' => $g['quizzes']->count(),
             'quizzesTaken' => (int) ($g['quizzes_taken'] ?? 0),
             'quizzesAssigned' => (int) ($g['quizzes_assigned'] ?? 0),
@@ -96,9 +96,10 @@
                             : 'bg-white text-gray-900 border-gray-200 hover:border-indigo-300 hover:shadow-sm'"
                         class="w-full text-left rounded-xl border p-3 transition-all duration-150">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-                              :class="selectedUserId === student.id ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'"
-                              x-text="student.initial"></span>
+                        <img :src="student.avatarUrl"
+                             :alt="student.name"
+                             class="h-10 w-10 shrink-0 rounded-full object-cover bg-indigo-100"
+                             :class="selectedUserId === student.id ? 'ring-2 ring-white/40' : ''">
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <p class="text-sm font-semibold truncate" x-text="student.name"></p>

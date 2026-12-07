@@ -158,11 +158,9 @@
                                     @endif
                                 </div>
                                 <div class="flex items-center space-x-3">
-                                    <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                        <span class="text-indigo-600 font-semibold text-sm">
-                                            {{ substr($user->user->name, 0, 1) }}
-                                        </span>
-                                    </div>
+                                    <img src="{{ $user->user->getProfilePictureUrl() }}"
+                                         alt="{{ $user->user->name }}"
+                                         class="w-10 h-10 rounded-full object-cover bg-indigo-100">
                                     <div>
                                         <p class="text-sm font-medium text-gray-900"><x-user-name :user="$user->user" /></p>
                                         <p class="text-sm text-gray-500">{{ $user->user->email }}</p>

@@ -131,6 +131,7 @@
                             <div class="friend-item p-2 sm:p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors mb-2"
                                  data-friend-id="{{ $friend->id }}"
                                  data-friend-name="{{ $friend->name }}"
+                                 data-friend-avatar="{{ $friend->getProfilePictureUrl() }}"
                                  data-friend-verified="{{ $friend->hasVerifiedBadge() ? '1' : '0' }}">
                                 <div class="flex items-center space-x-2 sm:space-x-3">
                                     <div class="relative">
@@ -204,9 +205,10 @@
                     <!-- Chat Header -->
                     <div class="flex items-center space-x-2 sm:space-x-3 p-3 sm:p-4 border-b border-gray-200 bg-gray-50">
                         <div class="relative">
-                            <div id="chat-friend-avatar" class="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-100 rounded-full flex items-center justify-center">
-                                <span class="text-indigo-600 font-semibold text-xs sm:text-sm">U</span>
-                            </div>
+                            <img id="chat-friend-avatar"
+                                 src=""
+                                 alt=""
+                                 class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover bg-indigo-100">
                             <div class="absolute bottom-0 right-0 w-2 h-2 sm:w-3 sm:h-3 bg-green-400 border-2 border-white rounded-full"></div>
                         </div>
                         <div class="flex-1 min-w-0">
@@ -377,6 +379,17 @@
         let mediaTimerInterval = null;
         const chatMediaBaseUrl = @json(url('/chat-media'));
         const knownPeerNameFromUrl = new URLSearchParams(window.location.search).get('peer_name');
+        const CHAT_NEUTRAL_AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#9CA3AF"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>'
+        );
+
+        function setChatHeaderAvatar(src) {
+            const avatarEl = document.getElementById('chat-friend-avatar');
+            if (!avatarEl) {
+                return;
+            }
+            avatarEl.src = src || CHAT_NEUTRAL_AVATAR;
+        }
 
         function chatJsonHeaders() {
             return {
@@ -755,7 +768,9 @@
             document.getElementById('chat-subtitle').textContent = 'Direct message';
 
             clearChatSelection();
-            document.querySelector(`[data-friend-id="${friendId}"]`)?.classList.add('bg-indigo-50', 'border-indigo-300');
+            const friendItem = document.querySelector(`[data-friend-id="${friendId}"]`);
+            friendItem?.classList.add('bg-indigo-50', 'border-indigo-300');
+            setChatHeaderAvatar(friendItem?.dataset.friendAvatar);
 
             clearSidebarUnread('friend', friendId);
             loadMessages();
@@ -781,6 +796,7 @@
             document.getElementById('chat-friend-name').textContent = groupName;
             document.getElementById('chat-subtitle').classList.remove('hidden');
             document.getElementById('chat-subtitle').textContent = 'Group chat';
+            setChatHeaderAvatar(CHAT_NEUTRAL_AVATAR);
 
             clearChatSelection();
             document.querySelector(`[data-group-id="${groupId}"]`)?.classList.add('bg-purple-50', 'border-purple-300');
@@ -807,6 +823,7 @@
             document.getElementById('chat-friend-name').textContent = currentAnonymousPeerAlias;
             document.getElementById('chat-subtitle').classList.add('hidden');
             document.getElementById('chat-subtitle').textContent = '';
+            setChatHeaderAvatar(CHAT_NEUTRAL_AVATAR);
 
             clearChatSelection();
             document.querySelector(`[data-anonymous-room-id="${roomId}"]`)?.classList.add('bg-purple-50', 'border-purple-300');

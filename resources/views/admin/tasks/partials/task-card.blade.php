@@ -110,11 +110,9 @@
                     @if($assignees->count() > 0)
                         <div class="flex -space-x-1">
                             @foreach($assignees->take(3) as $assignment)
-                                <div class="w-5 h-5 rounded-full bg-indigo-100 border border-white flex items-center justify-center">
-                                    <span class="text-[9px] font-semibold text-indigo-700">
-                                        {{ strtoupper(mb_substr($assignment->user->name ?? '?', 0, 1)) }}
-                                    </span>
-                                </div>
+                                <img src="{{ $assignment->user->getProfilePictureUrl() }}"
+                                     alt="{{ $assignment->user->name ?? 'Assignee' }}"
+                                     class="w-5 h-5 rounded-full object-cover bg-indigo-100 border border-white">
                             @endforeach
                             @if($assignees->count() > 3)
                                 <div class="w-5 h-5 rounded-full bg-gray-100 border border-white flex items-center justify-center">
