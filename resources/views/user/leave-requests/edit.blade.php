@@ -58,6 +58,9 @@
                             @else
                                 <option value="vacation_leave" {{ $isVacationLeaveType ? 'selected' : '' }}>Vacation Leave</option>
                                 <option value="sick_leave" {{ old('type', $editData['type']) == 'sick_leave' ? 'selected' : '' }}>Sick Leave</option>
+                                @foreach(\App\Support\ParentalLeave::availableTypesFor(auth()->user()) as $parentalType)
+                                    <option value="{{ $parentalType }}" {{ old('type', $editData['type']) == $parentalType ? 'selected' : '' }}>{{ \App\Support\ParentalLeave::label($parentalType) }}</option>
+                                @endforeach
                                 <option value="work_from_home" {{ old('type', $editData['type']) == 'work_from_home' ? 'selected' : '' }}>Work From Home</option>
                                 @if(auth()->user()->isStaffMember())
                                     <option value="travel" {{ old('type', $editData['type']) == 'travel' ? 'selected' : '' }}>Travel</option>
@@ -70,6 +73,8 @@
                         @error('type')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
+                        <p id="parental-leave-notice"
+                           class="mt-2 text-xs text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 hidden"></p>
                     </div>
 
                     <!-- Date Range -->
@@ -393,6 +398,43 @@
     }
     const startDateInput = document.getElementById('start_date');
     const endDateInput = document.getElementById('end_date');
+
+    // Maternity / Paternity Leave: day limit per request + required proof document(s).
+    const parentalLeaveRules = @json(\App\Support\ParentalLeave::rulesForForm());
+    const parentalLeaveNotice = document.getElementById('parental-leave-notice');
+
+    function isParentalLeaveType(type) {
+        return Object.prototype.hasOwnProperty.call(parentalLeaveRules, type);
+    }
+
+    function addDaysToDateString(dateString, days) {
+        const date = new Date(dateString + 'T00:00:00');
+        if (Number.isNaN(date.getTime())) return '';
+        date.setDate(date.getDate() + days);
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function parentalLeaveMaxEndDate() {
+        const rule = parentalLeaveRules[typeSelect.value];
+        if (!rule || !startDateInput?.value) return '';
+        return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+    }
+
+    function updateParentalLeaveNotice() {
+        if (!parentalLeaveNotice) return;
+        const rule = parentalLeaveRules[typeSelect.value];
+        if (!rule) {
+            parentalLeaveNotice.classList.add('hidden');
+            parentalLeaveNotice.textContent = '';
+            return;
+        }
+        parentalLeaveNotice.textContent = `${rule.label} is limited to ${rule.maxDays} days per request. ${rule.help}`;
+        parentalLeaveNotice.classList.remove('hidden');
+    }
+
     const leaveDateBounds = {
         today: @json(now()->toDateString()),
         overtimeMin: @json(now()->subDays(7)->toDateString()),
@@ -551,6 +593,22 @@
                 : getOvertimeMinDate();
             endDateInput.min = endMin;
             endDateInput.setAttribute('max', getOvertimeMaxDate());
+        } else if (isParentalLeaveType(typeSelect.value)) {
+            // Past dates allowed; end date cannot go past the allowed number of days.
+            const maxEnd = parentalLeaveMaxEndDate();
+            if (startDate) {
+                endDateInput.min = startDate;
+            } else {
+                endDateInput.removeAttribute('min');
+            }
+            if (maxEnd) {
+                endDateInput.setAttribute('max', maxEnd);
+                if (endDateInput.value && endDateInput.value > maxEnd) {
+                    endDateInput.value = maxEnd;
+                }
+            } else {
+                endDateInput.removeAttribute('max');
+            }
         } else if (typeSelect.value === 'sick_leave') {
             endDateInput.removeAttribute('min');
             endDateInput.removeAttribute('max');
@@ -694,7 +752,7 @@
                 endDateRequiredSpan.classList.add('text-red-500');
                 endDateRequiredSpan.textContent = '*';
             }
-        } else if (typeSelect.value === 'sick_leave') {
+        } else if (typeSelect.value === 'sick_leave' || isParentalLeaveType(typeSelect.value)) {
             applyLockedOvertimeDateStyles(false);
             if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
             if (startDateInput) {
@@ -824,6 +882,19 @@
                 if (supportingInput) {
                     supportingInput.required = !hasExistingSupporting;
                 }
+            } else if (isParentalLeaveType(typeSelect.value)) {
+                const parentalRule = parentalLeaveRules[typeSelect.value];
+                if (supportingRequiredSpan) { supportingRequiredSpan.classList.remove('text-gray-400'); supportingRequiredSpan.classList.add('text-red-500'); supportingRequiredSpan.textContent = '*'; }
+                const supportingLabel = document.getElementById('supporting-label-text');
+                if (supportingLabel) supportingLabel.textContent = 'Supporting Document (required proof)';
+                if (supportingHelp) {
+                    supportingHelp.textContent = hasExistingSupporting
+                        ? `${parentalRule.help} Keep the current attachment(s) above or upload new files (new uploads replace current attachments).`
+                        : `${parentalRule.help} Upload up to 5 files (PDF/JPG/PNG), 5MB max per file.`;
+                }
+                if (supportingInput) {
+                    supportingInput.required = !hasExistingSupporting;
+                }
             } else {
                 if (supportingRequiredSpan) { supportingRequiredSpan.classList.remove('text-red-500'); supportingRequiredSpan.classList.add('text-gray-400'); supportingRequiredSpan.textContent = '(Optional)'; }
                 const supportingLabel = document.getElementById('supporting-label-text');
@@ -834,6 +905,7 @@
         }
 
         syncConditionalRequiredFields();
+        updateParentalLeaveNotice();
 
         if (!isOvertimeTravelTimeSelected()) {
             resetTravelTimeTermsAgreed();
@@ -880,7 +952,7 @@
         }
 
         if (supportingInput) {
-            supportingInput.required = structured && !travelOvertime && type !== 'travel' && !hasExistingSupporting;
+            supportingInput.required = ((structured && !travelOvertime && type !== 'travel') || isParentalLeaveType(type)) && !hasExistingSupporting;
         }
 
         if (reasonInput) {

@@ -52,6 +52,9 @@
                             @else
                                 <option value="vacation_leave" {{ old('type') == 'vacation_leave' ? 'selected' : '' }}>Vacation Leave</option>
                                 <option value="sick_leave" {{ old('type') == 'sick_leave' ? 'selected' : '' }}>Sick Leave</option>
+                                @foreach(\App\Support\ParentalLeave::availableTypesFor(auth()->user()) as $parentalType)
+                                    <option value="{{ $parentalType }}" {{ old('type') == $parentalType ? 'selected' : '' }}>{{ \App\Support\ParentalLeave::label($parentalType) }}</option>
+                                @endforeach
                                 <option value="work_from_home" {{ old('type') == 'work_from_home' ? 'selected' : '' }}>Work From Home</option>
                                 @if(auth()->user()->isStaffMember())
                                     <option value="travel" {{ old('type') == 'travel' ? 'selected' : '' }}>Travel</option>
@@ -72,6 +75,8 @@
                                class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 {{ old('type') === 'travel' ? '' : 'hidden' }}">
                                 <strong>Travel</strong> will only record <strong>8 hours per day</strong>. If you have overtime, file it as a separate <strong>Overtime</strong> request and notify your supervisor or team lead.
                             </p>
+                            <p id="parental-leave-notice"
+                               class="mt-2 text-xs text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 hidden"></p>
                         @endif
                     </div>
 
@@ -468,6 +473,42 @@
         return type === 'overtime' || (isStudent && type === 'additional_time');
     }
 
+    // Maternity / Paternity Leave: day limit per request + required proof document(s).
+    const parentalLeaveRules = @json(\App\Support\ParentalLeave::rulesForForm());
+    const parentalLeaveNotice = document.getElementById('parental-leave-notice');
+
+    function isParentalLeaveType(type) {
+        return Object.prototype.hasOwnProperty.call(parentalLeaveRules, type);
+    }
+
+    function addDaysToDateString(dateString, days) {
+        const date = new Date(dateString + 'T00:00:00');
+        if (Number.isNaN(date.getTime())) return '';
+        date.setDate(date.getDate() + days);
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function parentalLeaveMaxEndDate() {
+        const rule = parentalLeaveRules[typeSelect.value];
+        if (!rule || !startDateInput?.value) return '';
+        return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+    }
+
+    function updateParentalLeaveNotice() {
+        if (!parentalLeaveNotice) return;
+        const rule = parentalLeaveRules[typeSelect.value];
+        if (!rule) {
+            parentalLeaveNotice.classList.add('hidden');
+            parentalLeaveNotice.textContent = '';
+            return;
+        }
+        parentalLeaveNotice.textContent = `${rule.label} is limited to ${rule.maxDays} days per request. ${rule.help}`;
+        parentalLeaveNotice.classList.remove('hidden');
+    }
+
     function getOvertimeLookbackDays() {
         if (typeSelect.value === 'overtime' && getSelectedOvertimeWorkType() === 'travel_time') {
             return 30;
@@ -753,6 +794,22 @@
                 : getOvertimeMinDate();
             endDateInput.min = endMin;
             endDateInput.setAttribute('max', getOvertimeMaxDate());
+        } else if (isParentalLeaveType(typeSelect.value)) {
+            // Past dates allowed; end date cannot go past the allowed number of days.
+            const maxEnd = parentalLeaveMaxEndDate();
+            if (startDate) {
+                endDateInput.min = startDate;
+            } else {
+                endDateInput.removeAttribute('min');
+            }
+            if (maxEnd) {
+                endDateInput.setAttribute('max', maxEnd);
+                if (endDateInput.value && endDateInput.value > maxEnd) {
+                    endDateInput.value = maxEnd;
+                }
+            } else {
+                endDateInput.removeAttribute('max');
+            }
         } else if (typeSelect.value === 'sick_leave') {
             endDateInput.removeAttribute('min');
             endDateInput.removeAttribute('max');
@@ -766,7 +823,7 @@
     }
 
     startDateInput.addEventListener('change', function() {
-        if (!endDateInput.value) {
+        if (!endDateInput.value || isParentalLeaveType(typeSelect.value)) {
             syncEndDateMin();
         }
         renderOvertimeSpecificDates();
@@ -805,7 +862,7 @@
                 endDateRequiredSpan.classList.add('text-red-500');
                 endDateRequiredSpan.textContent = '*';
             }
-        } else if (typeSelect.value === 'sick_leave') {
+        } else if (typeSelect.value === 'sick_leave' || isParentalLeaveType(typeSelect.value)) {
             if (endDateInput) {
                 endDateInput.required = false;
                 endDateInput.disabled = false;
@@ -945,6 +1002,12 @@
                         ? 'Required for Additional Time. Upload Hubstaff screenshot(s) proving the hours (JPG/PNG/PDF), up to 5 files, 5MB max each.'
                         : 'Required for Overtime. Upload up to 5 files (PDF/JPG/PNG), 5MB max per file.';
                 }
+            } else if (isParentalLeaveType(typeSelect.value)) {
+                const parentalRule = parentalLeaveRules[typeSelect.value];
+                if (supportingRequiredSpan) { supportingRequiredSpan.classList.remove('text-gray-400'); supportingRequiredSpan.classList.add('text-red-500'); supportingRequiredSpan.textContent = '*'; }
+                const supportingLabel = document.getElementById('supporting-label-text');
+                if (supportingLabel) supportingLabel.textContent = 'Supporting Document (required proof)';
+                if (supportingHelp) supportingHelp.textContent = `${parentalRule.help} Upload up to 5 files (PDF/JPG/PNG), 5MB max per file.`;
             } else {
                 if (supportingRequiredSpan) { supportingRequiredSpan.classList.remove('text-red-500'); supportingRequiredSpan.classList.add('text-gray-400'); supportingRequiredSpan.textContent = '(Optional)'; }
                 const supportingLabel = document.getElementById('supporting-label-text');
@@ -955,6 +1018,7 @@
 
         updateOvertimeTravelTimeRequirements();
         syncConditionalRequiredFields();
+        updateParentalLeaveNotice();
 
         if (!isOvertimeTravelTimeSelected()) {
             resetTravelTimeTermsAgreed();
@@ -988,7 +1052,7 @@
     }
     // Initialize on page load (for validation errors / old input)
     const oldType = '{{ old("type") }}';
-    if (!isStructuredHoursType(oldType) && oldType !== 'travel' && oldType !== 'sick_leave') {
+    if (!isStructuredHoursType(oldType) && oldType !== 'travel' && oldType !== 'sick_leave' && !isParentalLeaveType(oldType)) {
         startDateInput.setAttribute('min', today);
     }
     function getSelectedOvertimeWorkType() {
@@ -1019,7 +1083,7 @@
         }
 
         if (supportingInput) {
-            supportingInput.required = structured && !travelOvertime && type !== 'travel';
+            supportingInput.required = (structured && !travelOvertime && type !== 'travel') || isParentalLeaveType(type);
         }
 
         if (reasonInput) {
@@ -1055,7 +1119,7 @@
         if (supportingSection && typeSelect.value !== 'travel') {
             supportingSection.classList.toggle('hidden', travelOvertime);
         }
-        if (supportingRequiredSpan && !travelOvertime && isStructuredHoursType(typeSelect.value) && typeSelect.value !== 'travel') {
+        if (supportingRequiredSpan && ((!travelOvertime && isStructuredHoursType(typeSelect.value) && typeSelect.value !== 'travel') || isParentalLeaveType(typeSelect.value))) {
             supportingRequiredSpan.classList.remove('text-gray-400');
             supportingRequiredSpan.classList.add('text-red-500');
             supportingRequiredSpan.textContent = '*';

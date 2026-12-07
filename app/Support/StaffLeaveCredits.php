@@ -21,7 +21,7 @@ final class StaffLeaveCredits
             ->where('user_id', $user->id)
             ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
             ->where('status', 'approved')
-            ->whereYear('start_date', $year)
+            ->chargedToLeaveCreditYear($year)
             ->get()
             ->sum->days;
     }

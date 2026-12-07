@@ -117,6 +117,8 @@ class EmployeeDashboardController extends Controller
             'leave' => 'Leave',
             'vacation_leave' => 'Vacation Leave',
             'sick_leave' => 'Sick Leave',
+            'maternity_leave' => 'Maternity Leave',
+            'paternity_leave' => 'Paternity Leave',
             'work_from_home' => 'Work From Home',
             'absent' => 'Absent',
             'overtime' => 'Overtime',
@@ -277,7 +279,7 @@ class EmployeeDashboardController extends Controller
         $approvedLeaveCreditRequests = LeaveRequest::whereIn('user_id', $employeeIds)
             ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave'])
             ->where('status', 'approved')
-            ->whereYear('start_date', $currentYear)
+            ->chargedToLeaveCreditYear((int) $currentYear)
             ->get(['id', 'user_id', 'start_date', 'end_date']);
         foreach ($approvedLeaveCreditRequests as $lr) {
             $usedLeaveByUser[$lr->user_id] = ($usedLeaveByUser[$lr->user_id] ?? 0) + (int) $lr->days;

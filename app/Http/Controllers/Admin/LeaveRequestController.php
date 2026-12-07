@@ -346,7 +346,7 @@ class LeaveRequestController extends Controller
         $approvedLeaveCreditRequests = LeaveRequest::whereIn('user_id', $userIds)
             ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
             ->where('status', 'approved')
-            ->whereYear('start_date', $currentYear)
+            ->chargedToLeaveCreditYear((int) $currentYear)
             ->get(['id', 'user_id', 'start_date', 'end_date', 'type', 'reason']);
 
         foreach ($approvedLeaveCreditRequests as $leaveCreditRequest) {
@@ -1522,6 +1522,8 @@ class LeaveRequestController extends Controller
             : [
                 'vacation_leave',
                 'sick_leave',
+                'maternity_leave',
+                'paternity_leave',
                 'work_from_home',
                 'absent',
                 'overtime',
@@ -1607,6 +1609,39 @@ class LeaveRequestController extends Controller
             }
         }
 
+        // Maternity / Paternity Leave: day limit per request and required proof document(s).
+        if (\App\Support\ParentalLeave::isType($validated['type'])) {
+            $maxDaysError = \App\Support\ParentalLeave::maxDaysError(
+                $validated['type'],
+                (string) $validated['start_date'],
+                isset($validated['end_date']) ? (string) $validated['end_date'] : null
+            );
+            if ($maxDaysError !== null) {
+                return redirect()->back()
+                    ->withErrors(['end_date' => $maxDaysError])
+                    ->withInput();
+            }
+
+            if (! $this->requestHasSupportingDocumentUploads($request)) {
+                return redirect()->back()
+                    ->withErrors(['supporting_documents' => \App\Support\ParentalLeave::missingDocumentsMessage($validated['type'])])
+                    ->withInput();
+            }
+
+            $ineligibleNames = User::query()
+                ->whereIn('id', $validated['user_ids'])
+                ->get()
+                ->reject(fn (User $employee) => \App\Support\ParentalLeave::isAvailableFor($employee, $validated['type']))
+                ->pluck('name');
+            if ($ineligibleNames->isNotEmpty()) {
+                return redirect()->back()
+                    ->withErrors([
+                        'user_ids' => \App\Support\ParentalLeave::label($validated['type']).' cannot be filed for: '.$ineligibleNames->join(', ').' (based on the gender on their profile).',
+                    ])
+                    ->withInput();
+            }
+        }
+
         if ($validated['type'] === 'overtime') {
             $overtimeTasks = trim((string) ($validated['overtime_tasks'] ?? ''));
             if ($overtimeTasks !== '') {
@@ -1668,7 +1703,7 @@ class LeaveRequestController extends Controller
                 $usedLeaveCredits = LeaveRequest::where('user_id', $employee->id)
                     ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
                     ->where('status', 'approved')
-                    ->whereYear('start_date', $currentYear)
+                    ->chargedToLeaveCreditYear((int) $currentYear)
                     ->get()
                     ->sum->days;
 
@@ -1962,6 +1997,9 @@ class LeaveRequestController extends Controller
             'performed_by' => Auth::id(),
         ]);
 
+        // Same DTR credit path as normal approve (offset hours into DTR / overtime ledger).
+        $this->applyApprovedCreditsForType($leaveRequest);
+
         // Send email notification to employee
         try {
             MailConfigService::configure();
@@ -1995,7 +2033,7 @@ class LeaveRequestController extends Controller
         }
 
         return $this->redirectToAdminLeaveRequestShow($leaveRequest)
-            ->with('success', 'Offset request force accepted. Negative balance will be applied to employee account.');
+            ->with('success', 'Offset request force accepted. Negative balance and DTR offset hours were applied.');
     }
 
     /**
@@ -2719,7 +2757,7 @@ class LeaveRequestController extends Controller
     {
         LeaveRequest::query()
             ->select(['id', 'user_id', 'type', 'status', 'start_date', 'end_date', 'reason', 'travel_hours'])
-            ->whereIn('type', ['additional_time', 'leave', 'vacation_leave', 'sick_leave', 'travel'])
+            ->whereIn('type', ['additional_time', 'leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'travel'])
             ->where('status', 'pending')
             ->whereHas('logs', function ($q) {
                 $q->where('action', 'approved');
@@ -2765,7 +2803,7 @@ class LeaveRequestController extends Controller
             return;
         }
 
-        if (in_array($leaveRequest->type, ['leave', 'vacation_leave', 'sick_leave'], true)) {
+        if (in_array($leaveRequest->type, ['leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave'], true)) {
             $this->revertLeaveTimeFromDtr($leaveRequest, $force);
 
             return;
@@ -2812,7 +2850,8 @@ class LeaveRequestController extends Controller
             return;
         }
 
-        if (in_array($leaveRequest->type, ['leave', 'vacation_leave', 'sick_leave'], true)) {
+        // Maternity / Paternity Leave are paid leaves: credited to the DTR like Vacation / Sick Leave.
+        if (in_array($leaveRequest->type, ['leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave'], true)) {
             $this->applyLeaveTimeToDtr($leaveRequest);
 
             return;
@@ -3553,7 +3592,7 @@ class LeaveRequestController extends Controller
             ->where('user_id', $userId)
             ->whereIn('type', $types)
             ->where('status', 'approved')
-            ->whereYear('start_date', $year)
+            ->chargedToLeaveCreditYear($year)
             ->get(['start_date', 'end_date', 'type', 'reason'])
             ->sum(fn (LeaveRequest $request) => min(
                 (float) $this->leaveRequestInclusiveDayCount($request),

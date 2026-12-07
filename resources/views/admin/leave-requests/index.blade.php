@@ -190,6 +190,8 @@
                         <option value="">All Types</option>
                         <option value="vacation_leave" {{ request('type') == 'vacation_leave' ? 'selected' : '' }}>Vacation Leave</option>
                         <option value="sick_leave" {{ request('type') == 'sick_leave' ? 'selected' : '' }}>Sick Leave</option>
+                        <option value="maternity_leave" {{ request('type') == 'maternity_leave' ? 'selected' : '' }}>Maternity Leave</option>
+                        <option value="paternity_leave" {{ request('type') == 'paternity_leave' ? 'selected' : '' }}>Paternity Leave</option>
                         @unless($hrLeaveTypesOnly ?? false)
                         <option value="work_from_home" {{ request('type') == 'work_from_home' ? 'selected' : '' }}>Work From Home</option>
                         <option value="absent" {{ request('type') == 'absent' ? 'selected' : '' }}>Absent</option>

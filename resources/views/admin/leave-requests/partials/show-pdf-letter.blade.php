@@ -8,7 +8,7 @@
     $raw = $leaveRequest->reason ?? '';
 @endphp
 
-@if(in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'offset'], true))
+@if(in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'offset'], true))
     <div class="letter-content">
         <p class="letter-date">{{ $effectiveDate }}</p>
         <div class="letter-body">

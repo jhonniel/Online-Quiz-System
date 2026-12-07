@@ -61,11 +61,21 @@ final class DtrEmployeeAttendance
         if (self::hasApprovedVacationOrSickLeave($dtr)) {
             $requestType = self::approvedLeaveRequestType($dtr);
             if ($requestType !== null) {
+                if (ParentalLeave::isType($requestType)) {
+                    return ParentalLeave::label($requestType);
+                }
+
                 return $requestType === 'sick_leave' ? 'Sick Leave' : 'Vacation Leave';
             }
 
             $label = strtolower((string) ($dtr->leave_type_label ?? ''));
             $remarks = (string) ($dtr->remarks ?? '');
+            if (str_contains($label, 'maternity') || preg_match('/Maternity Leave/i', $remarks)) {
+                return ParentalLeave::label(ParentalLeave::MATERNITY);
+            }
+            if (str_contains($label, 'paternity') || preg_match('/Paternity Leave/i', $remarks)) {
+                return ParentalLeave::label(ParentalLeave::PATERNITY);
+            }
             if (str_contains($label, 'sick') || preg_match('/Sick Leave|Sick\b/i', $remarks)) {
                 return 'Sick Leave';
             }
@@ -93,7 +103,7 @@ final class DtrEmployeeAttendance
         if ($requestType === 'offset') {
             return true;
         }
-        if ($requestType === 'vacation_leave' || $requestType === 'sick_leave') {
+        if ($requestType === 'vacation_leave' || $requestType === 'sick_leave' || ParentalLeave::isType($requestType)) {
             return false;
         }
 
@@ -119,7 +129,8 @@ final class DtrEmployeeAttendance
     }
 
     /**
-     * Type of the approved leave request linked to this row, limited to offset / vacation / sick.
+     * Type of the approved leave request linked to this row, limited to offset / vacation / sick /
+     * maternity / paternity (the types credited through offset_hours).
      */
     private static function approvedLeaveRequestType(Dtr $dtr): ?string
     {
@@ -128,7 +139,7 @@ final class DtrEmployeeAttendance
             return null;
         }
 
-        return in_array($leaveRequest->type, ['offset', 'vacation_leave', 'sick_leave'], true)
+        return in_array($leaveRequest->type, ['offset', 'vacation_leave', 'sick_leave', ...ParentalLeave::types()], true)
             ? $leaveRequest->type
             : null;
     }
@@ -138,14 +149,15 @@ final class DtrEmployeeAttendance
         $remarks = (string) ($dtr->remarks ?? '');
         $label = strtolower((string) ($dtr->leave_type_label ?? ''));
 
-        if (preg_match('/Approved\s+(Vacation Leave|Sick Leave)\b/i', $remarks)
-            || preg_match('/Approved Leave:\s*(Vacation Leave|Sick Leave|Vacation|Sick)\b/i', $remarks)
-            || preg_match('/\b(vacation_leave|sick_leave|Vacation Leave|Sick Leave)\b/i', $remarks)) {
+        if (preg_match('/Approved\s+(Vacation Leave|Sick Leave|Maternity Leave|Paternity Leave)\b/i', $remarks)
+            || preg_match('/Approved Leave:\s*(Vacation Leave|Sick Leave|Maternity Leave|Paternity Leave|Vacation|Sick)\b/i', $remarks)
+            || preg_match('/\b(vacation_leave|sick_leave|maternity_leave|paternity_leave|Vacation Leave|Sick Leave|Maternity Leave|Paternity Leave)\b/i', $remarks)) {
             return true;
         }
 
         return ($dtr->status ?? '') === 'on_leave'
-            && (str_contains($label, 'vacation') || str_contains($label, 'sick'));
+            && (str_contains($label, 'vacation') || str_contains($label, 'sick')
+                || str_contains($label, 'maternity') || str_contains($label, 'paternity'));
     }
 
     /**
@@ -271,7 +283,7 @@ final class DtrEmployeeAttendance
         $hasApprovedLeave = $leaveRequest instanceof LeaveRequest && $leaveRequest->isApproved();
 
         if ($hasApprovedLeave && $approvedType !== 'absent' && $approvedType !== 'overtime') {
-            if (in_array($approvedType, ['vacation_leave', 'sick_leave'], true)) {
+            if (in_array($approvedType, ['vacation_leave', 'sick_leave', ...ParentalLeave::types()], true)) {
                 return ['label' => 'Leave', 'class' => 'bg-purple-100 text-purple-800', 'is_completed' => true];
             }
 

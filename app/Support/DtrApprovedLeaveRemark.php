@@ -16,6 +16,8 @@ final class DtrApprovedLeaveRemark
         return [
             'vacation_leave' => ['label' => 'Vacation Leave', 'bg' => '#DBEAFE', 'color' => '#1E40AF'],
             'sick_leave' => ['label' => 'Sick Leave', 'bg' => '#FEE2E2', 'color' => '#991B1B'],
+            'maternity_leave' => ['label' => 'Maternity Leave', 'bg' => '#FCE7F3', 'color' => '#9D174D'],
+            'paternity_leave' => ['label' => 'Paternity Leave', 'bg' => '#CCFBF1', 'color' => '#115E59'],
             'work_from_home' => ['label' => 'Work From Home', 'bg' => '#E0E7FF', 'color' => '#3730A3'],
             'offset' => ['label' => 'Offset', 'bg' => '#FEF3C7', 'color' => '#92400E'],
             'absent' => ['label' => 'Absent', 'bg' => '#FECACA', 'color' => '#7F1D1D'],
@@ -69,6 +71,12 @@ final class DtrApprovedLeaveRemark
         }
         if (preg_match('/Sick Leave|Approved Leave:\s*Sick/i', $text)) {
             return 'sick_leave';
+        }
+        if (preg_match('/Maternity Leave/i', $text)) {
+            return 'maternity_leave';
+        }
+        if (preg_match('/Paternity Leave/i', $text)) {
+            return 'paternity_leave';
         }
         if (preg_match('/\bAbsent\b/i', $text)) {
             return 'absent';

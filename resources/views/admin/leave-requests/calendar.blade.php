@@ -113,6 +113,9 @@
                             <option value="">Select type</option>
                             <option value="vacation_leave" {{ old('type') == 'vacation_leave' ? 'selected' : '' }}>Vacation Leave</option>
                             <option value="sick_leave" {{ old('type') == 'sick_leave' ? 'selected' : '' }}>Sick Leave</option>
+                            @foreach(\App\Support\ParentalLeave::types() as $parentalType)
+                                <option value="{{ $parentalType }}" {{ old('type') == $parentalType ? 'selected' : '' }}>{{ \App\Support\ParentalLeave::label($parentalType) }}</option>
+                            @endforeach
                             @unless($hrLeaveTypesOnly ?? false)
                             <option value="work_from_home" {{ old('type') == 'work_from_home' ? 'selected' : '' }}>Work From Home</option>
                             <option value="absent" {{ old('type') == 'absent' ? 'selected' : '' }}>Absent</option>
@@ -123,6 +126,7 @@
                             <option value="other" {{ old('type') == 'other' ? 'selected' : '' }}>Other</option>
                             @endunless
                         </select>
+                        <p id="admin_parental_leave_notice" class="text-[10px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded px-2 py-1 hidden"></p>
                     </div>
                     <!-- Travel Hours Field (only shown for travel type) -->
                     <div id="travel_hours_container" class="space-y-1 hidden">
@@ -658,7 +662,61 @@ function handleLeaveTypeChange(selectElement) {
         wfhA.required = true;
         wfhTasks.required = true;
     }
+
+    // Maternity / Paternity Leave: day limit per request + required proof document(s).
+    const parentalRule = adminParentalLeaveRules[v] || null;
+    const parentalNotice = document.getElementById('admin_parental_leave_notice');
+    if (parentalNotice) {
+        parentalNotice.textContent = parentalRule
+            ? `${parentalRule.label} is limited to ${parentalRule.maxDays} days per request. ${parentalRule.help}`
+            : '';
+        parentalNotice.classList.toggle('hidden', !parentalRule);
+    }
+    if (parentalRule) {
+        if (supportingInput) supportingInput.required = true;
+        if (supportingOptional) supportingOptional.classList.add('hidden');
+        if (supportingRequired) supportingRequired.classList.remove('hidden');
+    }
+    syncAdminParentalLeaveEndDateLimit();
 }
+
+const adminParentalLeaveRules = @json(\App\Support\ParentalLeave::rulesForForm());
+
+function syncAdminParentalLeaveEndDateLimit() {
+    const typeSelect = document.getElementById('create_type');
+    const startInput = document.getElementById('create_start_date');
+    const endInput = document.getElementById('create_end_date');
+    if (!typeSelect || !startInput || !endInput) return;
+
+    const rule = adminParentalLeaveRules[typeSelect.value] || null;
+    if (!rule) {
+        if (endInput.dataset.parentalLimit === '1') {
+            endInput.removeAttribute('max');
+            delete endInput.dataset.parentalLimit;
+        }
+        return;
+    }
+
+    endInput.dataset.parentalLimit = '1';
+    if (!startInput.value) {
+        endInput.removeAttribute('max');
+        return;
+    }
+
+    const maxDate = new Date(startInput.value + 'T00:00:00');
+    if (Number.isNaN(maxDate.getTime())) {
+        endInput.removeAttribute('max');
+        return;
+    }
+    maxDate.setDate(maxDate.getDate() + rule.maxDays - 1);
+    const maxEnd = `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, '0')}-${String(maxDate.getDate()).padStart(2, '0')}`;
+    endInput.setAttribute('max', maxEnd);
+    if (endInput.value && endInput.value > maxEnd) {
+        endInput.value = maxEnd;
+    }
+}
+
+document.getElementById('create_start_date')?.addEventListener('change', syncAdminParentalLeaveEndDateLimit);
 </script>
 @endsection
 

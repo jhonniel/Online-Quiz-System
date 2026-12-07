@@ -144,6 +144,8 @@ class LeaveRequest extends Model
             'leave',
             'vacation_leave',
             'sick_leave',
+            'maternity_leave',
+            'paternity_leave',
             'work_from_home',
             'absent',
             'overtime',
@@ -174,7 +176,7 @@ class LeaveRequest extends Model
      */
     public static function hrViewableTypes(): array
     {
-        return ['vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'];
+        return ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'leave_credits_convert_to_cash'];
     }
 
     public static function isHrViewableType(?string $type): bool
@@ -214,6 +216,68 @@ class LeaveRequest extends Model
             $q->whereDate('start_date', '<=', $asOfDate)
                 ->orWhere('credit_on_approval', true);
         });
+    }
+
+    /**
+     * Leave filed ahead for a later year is charged to the Leave Credits of the year it was FILED
+     * (e.g. filed in December for a January leave uses this year's credits, not next year's).
+     * Requests filed before this date keep the previous rule (year of the leave start date) so the
+     * balances of earlier years are not changed.
+     */
+    public const LEAVE_CREDIT_FILING_YEAR_RULE_FROM = '2026-01-01';
+
+    /**
+     * Requests whose days are charged to the Leave Credits of the given year.
+     *
+     * - Filed in that year for leave dates in a later year: charged to the year filed.
+     * - Otherwise: charged to the year of the leave start date.
+     */
+    public function scopeChargedToLeaveCreditYear(Builder $query, int $year): Builder
+    {
+        $yearStart = \Carbon\Carbon::create($year, 1, 1)->startOfDay();
+        $nextYearStart = $yearStart->copy()->addYear();
+        $ruleStart = \Carbon\Carbon::parse(self::LEAVE_CREDIT_FILING_YEAR_RULE_FROM)->startOfDay();
+        $filedFrom = $yearStart->gt($ruleStart) ? $yearStart : $ruleStart;
+
+        return $query->where(function (Builder $charged) use ($yearStart, $nextYearStart, $ruleStart, $filedFrom) {
+            // Filed in this year for leave dates in a later year.
+            $charged->where(function (Builder $filedAhead) use ($filedFrom, $nextYearStart) {
+                $filedAhead->where('created_at', '>=', $filedFrom)
+                    ->where('created_at', '<', $nextYearStart)
+                    ->whereDate('start_date', '>=', $nextYearStart->toDateString());
+            })
+                // Dated in this year, unless it was filed ahead in an earlier year (already charged there).
+                ->orWhere(function (Builder $dated) use ($yearStart, $nextYearStart, $ruleStart) {
+                    $dated->whereDate('start_date', '>=', $yearStart->toDateString())
+                        ->whereDate('start_date', '<', $nextYearStart->toDateString())
+                        ->where(function (Builder $filed) use ($yearStart, $ruleStart) {
+                            $filed->whereNull('created_at')
+                                ->orWhere('created_at', '<', $ruleStart)
+                                ->orWhere('created_at', '>=', $yearStart);
+                        });
+                });
+        });
+    }
+
+    /**
+     * Year whose Leave Credits this request is charged to (see scopeChargedToLeaveCreditYear).
+     */
+    public function leaveCreditYear(): ?int
+    {
+        if ($this->start_date === null) {
+            return null;
+        }
+
+        $startYear = (int) $this->start_date->year;
+        $filedAt = $this->created_at;
+
+        if ($filedAt !== null
+            && $filedAt->gte(\Carbon\Carbon::parse(self::LEAVE_CREDIT_FILING_YEAR_RULE_FROM)->startOfDay())
+            && (int) $filedAt->year < $startYear) {
+            return (int) $filedAt->year;
+        }
+
+        return $startYear;
     }
 
     public function countsTowardOvertimeBalance(?\Carbon\Carbon $asOf = null): bool
@@ -450,6 +514,8 @@ class LeaveRequest extends Model
             'leave' => 'Leave',
             'vacation_leave' => 'Vacation Leave',
             'sick_leave' => 'Sick Leave',
+            'maternity_leave' => 'Maternity Leave',
+            'paternity_leave' => 'Paternity Leave',
             'work_from_home' => 'Work From Home',
             'absent' => 'Absent',
             'excused' => 'Excused',

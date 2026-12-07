@@ -53,7 +53,7 @@ class LeaveBalance extends Model
             $priorUsed = LeaveRequest::where('user_id', $userId)
                 ->whereIn('type', ['vacation_leave', 'sick_leave'])
                 ->where('status', 'approved')
-                ->whereYear('start_date', $priorYear)
+                ->chargedToLeaveCreditYear($priorYear)
                 ->get()
                 ->sum->days;
 

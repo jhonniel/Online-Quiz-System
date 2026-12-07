@@ -564,7 +564,7 @@
                     </div>
                 @endif
 
-                @if($leaveRequest->reason && !in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'work_from_home', 'overtime']))
+                @if($leaveRequest->reason && !in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'work_from_home', 'overtime']))
                     <div class="mt-6">
                         <label class="block text-sm font-medium text-gray-500 mb-1">Reason (Raw)</label>
                         <p class="text-sm text-gray-900 bg-gray-50 p-4 rounded-lg border border-gray-200 whitespace-pre-line">
@@ -574,7 +574,7 @@
                 @endif
 
                 <!-- Vacation / Sick Leave / Offset Letter-style View (matches employee template) -->
-                @if(in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'offset']))
+                @if(in_array($leaveRequest->type, ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'offset']))
                     @php
                         $effectiveDate = $leaveRequest->created_at->format('F d, Y');
                         $startDate = $leaveRequest->start_date->format('F d, Y');

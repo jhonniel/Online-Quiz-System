@@ -227,8 +227,8 @@ class DtrController extends Controller
                     $dateKey = $day->format('Y-m-d');
                     $existingDtr = $dtrMap[$leave->user_id][$dateKey] ?? null;
 
-                    if ($leave->type === 'vacation_leave' || $leave->type === 'sick_leave') {
-                        // Vacation/Sick Leave: 08:00 in Leave column (offset_hours), not Hubstaff
+                    if ($leave->type === 'vacation_leave' || $leave->type === 'sick_leave' || \App\Support\ParentalLeave::isType($leave->type)) {
+                        // Vacation/Sick/Maternity/Paternity Leave: 08:00 in Leave column (offset_hours), not Hubstaff
                         if (!$existingDtr) {
                             // Persist so it consistently appears in DTR listings/exports
                             $entry = Dtr::firstOrCreate(

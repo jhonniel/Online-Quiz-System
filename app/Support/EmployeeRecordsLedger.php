@@ -181,7 +181,7 @@ final class EmployeeRecordsLedger
             ->where('user_id', $userId)
             ->whereIn('type', ['vacation_leave', 'sick_leave', 'leave'])
             ->where('status', 'approved')
-            ->whereYear('start_date', $year)
+            ->chargedToLeaveCreditYear($year)
             ->orderBy('start_date')
             ->orderBy('id')
             ->get();
@@ -189,12 +189,16 @@ final class EmployeeRecordsLedger
         foreach ($requests as $request) {
             $days = (float) $request->days;
             $running = max($running - $days, 0);
+            // Leave filed ahead for a later year is charged to the year it was filed.
+            $filedAheadNote = (int) $request->start_date->year !== $year && $request->created_at
+                ? ' (filed '.$request->created_at->format('M j, Y').', charged to '.$year.' credits)'
+                : '';
             $entries[] = [
                 'date' => $request->start_date->copy()->startOfDay(),
                 'direction' => 'debit',
                 'amount_days' => $days,
                 'amount_label' => number_format($days, 2).' day(s)',
-                'description' => $request->type_label.' approved',
+                'description' => $request->type_label.' approved'.$filedAheadNote,
                 'leave_request_id' => $request->id,
                 'reference' => self::dateRangeLabel($request),
                 'balance_after' => round($running, 2),
@@ -218,8 +222,8 @@ final class EmployeeRecordsLedger
             ->where('user_id', $userId)
             ->whereIn('type', ['vacation_leave', 'sick_leave', 'leave'])
             ->where('status', 'approved')
-            ->get(['start_date'])
-            ->map(fn (LeaveRequest $request) => (int) $request->start_date?->year)
+            ->get(['start_date', 'created_at'])
+            ->map(fn (LeaveRequest $request) => (int) $request->leaveCreditYear())
             ->all();
 
         $years = array_values(array_unique(array_map('intval', array_merge($balanceYears, $requestYears))));
@@ -451,7 +455,7 @@ final class EmployeeRecordsLedger
             ->where('user_id', $userId)
             ->whereIn('type', ['vacation_leave', 'sick_leave', 'leave'])
             ->where('status', 'approved')
-            ->whereYear('start_date', $year)
+            ->chargedToLeaveCreditYear($year)
             ->get()
             ->sum(fn (LeaveRequest $request) => (float) $request->days);
     }

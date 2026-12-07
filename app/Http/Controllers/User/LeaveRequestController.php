@@ -253,9 +253,11 @@ class LeaveRequestController extends Controller
         if (\App\Support\LeaveCreditsConvertToCash::isEnabledFor($user)) {
             $allowedTypes[] = \App\Support\LeaveCreditsConvertToCash::TYPE;
         }
+        $allowedTypes = array_merge($allowedTypes, \App\Support\ParentalLeave::availableTypesFor($user));
 
         $typeInput = $request->input('type');
         $isConvertToCash = $typeInput === \App\Support\LeaveCreditsConvertToCash::TYPE;
+        $isParentalLeave = \App\Support\ParentalLeave::isType($typeInput);
 
         // Convert-to-cash has no date range; filing date is stored as today for year/credit tracking.
         if ($isConvertToCash) {
@@ -273,6 +275,8 @@ class LeaveRequestController extends Controller
             $endDateRules[] = 'before_or_equal:today';
         } elseif ($isConvertToCash) {
             // dates are system-filled; no future/past constraints needed
+        } elseif ($isParentalLeave) {
+            // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
         } elseif ($this->usesStructuredHoursRequestFormat((string) $typeInput, $user)) {
             $lookbackDays = $this->overtimeLookbackDaysForRequest(
                 (string) $typeInput,
@@ -404,6 +408,11 @@ class LeaveRequestController extends Controller
         $supportingDocumentsError = $this->supportingDocumentsRequiredForOvertimeError($request);
         if ($supportingDocumentsError !== null) {
             return redirect()->back()->withErrors($supportingDocumentsError)->withInput();
+        }
+
+        $parentalLeaveError = $this->parentalLeaveRuleError($request, $validated);
+        if ($parentalLeaveError !== null) {
+            return redirect()->back()->withErrors($parentalLeaveError)->withInput();
         }
 
         $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated);
@@ -1081,6 +1090,7 @@ class LeaveRequestController extends Controller
         if ($user->isStaffMember()) {
             $allowedTypes[] = 'travel';
         }
+        $allowedTypes = array_merge($allowedTypes, \App\Support\ParentalLeave::availableTypesFor($user));
 
         $startDateRules = ['required', 'date'];
         $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
@@ -1112,6 +1122,8 @@ class LeaveRequestController extends Controller
             $startDateRules[] = 'after_or_equal:'.now()->subDays($lookbackDays)->toDateString();
             $startDateRules[] = 'before_or_equal:'.$latestOvertimeDate;
             $endDateRules = ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$latestOvertimeDate];
+        } elseif (\App\Support\ParentalLeave::isType($typeInput)) {
+            // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
         } elseif (! ($typeInput === 'overtime' || $typeInput === 'sick_leave' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
             $startDateRules[] = 'after_or_equal:today';
         }
@@ -1225,6 +1237,11 @@ class LeaveRequestController extends Controller
         $supportingDocumentsError = $this->supportingDocumentsRequiredForOvertimeError($request, $leaveRequest);
         if ($supportingDocumentsError !== null) {
             return redirect()->back()->withErrors($supportingDocumentsError)->withInput();
+        }
+
+        $parentalLeaveError = $this->parentalLeaveRuleError($request, $validated, $leaveRequest);
+        if ($parentalLeaveError !== null) {
+            return redirect()->back()->withErrors($parentalLeaveError)->withInput();
         }
 
         $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated);
@@ -1900,6 +1917,39 @@ class LeaveRequestController extends Controller
     }
 
     /**
+     * Maternity / Paternity Leave rules: day limit per request and required proof document(s).
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, string>|null
+     */
+    private function parentalLeaveRuleError(Request $request, array $validated, ?LeaveRequest $existing = null): ?array
+    {
+        $type = (string) ($validated['type'] ?? '');
+        if (! \App\Support\ParentalLeave::isType($type)) {
+            return null;
+        }
+
+        $maxDaysError = \App\Support\ParentalLeave::maxDaysError(
+            $type,
+            (string) $validated['start_date'],
+            isset($validated['end_date']) ? (string) $validated['end_date'] : null
+        );
+        if ($maxDaysError !== null) {
+            return ['end_date' => $maxDaysError];
+        }
+
+        $files = $request->file('supporting_documents', []);
+        $hasNewUploads = is_array($files) && collect($files)->filter()->isNotEmpty();
+        $hasExisting = $existing !== null && ! empty($existing->all_supporting_document_paths);
+
+        if (! $hasNewUploads && ! $hasExisting) {
+            return ['supporting_documents' => \App\Support\ParentalLeave::missingDocumentsMessage($type)];
+        }
+
+        return null;
+    }
+
+    /**
      * @return array{0: list<string>, 1: string|null}
      */
     private function storeSupportingDocumentsFromRequest(Request $request): array
@@ -2159,7 +2209,7 @@ class LeaveRequestController extends Controller
     private function getPendingResubmissionRollbackHours(int $userId): float
     {
         $requests = LeaveRequest::where('user_id', $userId)
-            ->whereIn('type', ['additional_time', 'leave', 'vacation_leave', 'sick_leave', 'travel'])
+            ->whereIn('type', ['additional_time', 'leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'travel'])
             ->where('status', 'pending')
             ->whereHas('logs', function ($q) {
                 $q->where('action', 'approved');
@@ -2179,7 +2229,7 @@ class LeaveRequestController extends Controller
 
                 continue;
             }
-            if (in_array($request->type, ['leave', 'vacation_leave', 'sick_leave'], true)) {
+            if (in_array($request->type, ['leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave'], true)) {
                 $total += 8.0 * $request->days;
 
                 continue;

@@ -186,7 +186,7 @@ class TimeReportController extends Controller
                         $statusLabel = 'travel';
                         $statusBadgeClass = 'bg-blue-100 text-blue-800';
                         $dtrStatus = 'travel';
-                    } elseif ($leave && ! $dtr && in_array($leave->type, ['vacation_leave', 'sick_leave'], true)) {
+                    } elseif ($leave && ! $dtr && in_array($leave->type, ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave'], true)) {
                         // If on approved vacation/sick leave without DTR, show leave status
                         $statusLabel = 'leave';
                         $statusBadgeClass = 'bg-purple-100 text-purple-800';
@@ -398,7 +398,7 @@ class TimeReportController extends Controller
             return 0.0;
         }
 
-        if ($leave && in_array($leave->type ?? '', ['vacation_leave', 'sick_leave', 'travel'], true)) {
+        if ($leave && in_array($leave->type ?? '', ['vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave', 'travel'], true)) {
             return DtrRecordHours::STANDARD_DAY_HOURS;
         }
 

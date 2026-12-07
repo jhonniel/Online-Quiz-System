@@ -481,21 +481,21 @@ class UserController extends Controller
             $usedVacation = LeaveRequest::where('user_id', $user->id)
                 ->where('type', 'vacation_leave')
                 ->where('status', 'approved')
-                ->whereYear('start_date', $currentYear)
+                ->chargedToLeaveCreditYear((int) $currentYear)
                 ->get()
                 ->sum->days;
 
             $usedSick = LeaveRequest::where('user_id', $user->id)
                 ->where('type', 'sick_leave')
                 ->where('status', 'approved')
-                ->whereYear('start_date', $currentYear)
+                ->chargedToLeaveCreditYear((int) $currentYear)
                 ->get()
                 ->sum->days;
 
             $usedLeave = LeaveRequest::where('user_id', $user->id)
                 ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave'])
                 ->where('status', 'approved')
-                ->whereYear('start_date', $currentYear)
+                ->chargedToLeaveCreditYear((int) $currentYear)
                 ->get()
                 ->sum->days;
 
