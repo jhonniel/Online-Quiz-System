@@ -50,6 +50,7 @@
         <a href="{{ url('/admin/settings') }}" class="font-semibold underline hover:text-indigo-700">Admin → Settings → General</a>
         under <span class="font-medium">Subscription Reminder Emails</span>
         → <span class="font-medium">Admin Notification Emails (Starlink Billing)</span>.
+        Rows highlighted in <span class="font-semibold text-red-700">red</span> have an advance payment ending within 1 month (next billing approaching).
     </div>
 
     @if(session('success'))
@@ -110,8 +111,12 @@
                     $statusClass = $statusLower === 'active' ? 'bg-emerald-100 text-emerald-800' : ($statusLower === 'inactive' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-800');
                     $groupLeaderId = $starlink->replacement_group_id ?? null;
                     $isGrouped = $groupLeaderId && (($replacementGroupSummaries[$groupLeaderId]['count'] ?? 0) > 1);
+                    $advanceExpiringSoon = $starlink->isAdvancePaymentExpiringSoon();
+                    $rowHighlight = $advanceExpiringSoon
+                        ? 'border-l-4 border-red-500 bg-red-50/70'
+                        : ($isGrouped ? 'border-l-4 border-sky-300 bg-sky-50/30' : '');
                 @endphp
-                <div class="p-4 space-y-3 {{ $isGrouped ? 'border-l-4 border-sky-300 bg-sky-50/30' : '' }}">
+                <div class="p-4 space-y-3 {{ $rowHighlight }}">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-medium text-gray-900 break-words">{{ $starlink->account_linked_email ?: ($starlink->linkedAccount->email ?? '—') }}</p>
@@ -119,6 +124,9 @@
                                 <p class="text-xs text-gray-500 mt-0.5 break-words">{{ $starlink->linkedAccount->name }}</p>
                             @endif
                             @include('admin.starlinks.partials.replacement-group-links', ['starlink' => $starlink, 'replacementGroupSummaries' => $replacementGroupSummaries ?? []])
+                            @if($advanceExpiringSoon)
+                                <p class="mt-1 text-xs font-semibold text-red-700">Advance payment ending soon · next billing approaching</p>
+                            @endif
                         </div>
                         @if($starlink->status)
                             <span class="inline-flex flex-shrink-0 items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $statusClass }}">{{ $starlink->status }}</span>
@@ -144,6 +152,12 @@
                         <div>
                             <dt class="font-medium text-gray-500">Start Date</dt>
                             <dd class="mt-0.5 text-gray-900">{{ $starlink->start_date ? \Illuminate\Support\Carbon::parse($starlink->start_date)->format('M d, Y') : '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-medium text-gray-500">Advance payment until</dt>
+                            <dd class="mt-0.5 {{ $advanceExpiringSoon ? 'text-red-700 font-semibold' : 'text-gray-900' }}">
+                                {{ $starlink->advance_payment_until ? $starlink->advance_payment_until->format('M d, Y') : '—' }}
+                            </dd>
                         </div>
                         <div>
                             <dt class="font-medium text-gray-500">Plan</dt>
@@ -203,6 +217,7 @@
                         <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Office / Location</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden xl:table-cell">Client Name</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden xl:table-cell">Start Date</th>
+                        <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Advance until</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Plan</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
@@ -213,8 +228,12 @@
                         @php
                             $groupLeaderId = $starlink->replacement_group_id ?? null;
                             $isGrouped = $groupLeaderId && (($replacementGroupSummaries[$groupLeaderId]['count'] ?? 0) > 1);
+                            $advanceExpiringSoon = $starlink->isAdvancePaymentExpiringSoon();
+                            $rowClass = $advanceExpiringSoon
+                                ? 'bg-red-50 hover:bg-red-100/70'
+                                : ($isGrouped ? 'bg-sky-50/40 hover:bg-gray-50/50' : 'hover:bg-gray-50/50');
                         @endphp
-                        <tr class="hover:bg-gray-50/50 transition-colors {{ $isGrouped ? 'bg-sky-50/40' : '' }}">
+                        <tr class="transition-colors {{ $rowClass }} {{ $advanceExpiringSoon ? 'border-l-4 border-red-500' : '' }}" title="{{ $advanceExpiringSoon ? 'Advance payment ending within 1 month — next billing approaching' : '' }}">
                             <td class="px-4 sm:px-6 py-4">
                                 <div>
                                     <p class="text-sm font-medium text-gray-900 truncate max-w-[200px] lg:max-w-xs">{{ $starlink->account_linked_email ?: ($starlink->linkedAccount->email ?? '—') }}</p>
@@ -222,6 +241,9 @@
                                         <p class="text-xs text-gray-500 truncate max-w-[200px] lg:max-w-xs">{{ $starlink->linkedAccount->name }}</p>
                                     @endif
                                     @include('admin.starlinks.partials.replacement-group-links', ['starlink' => $starlink, 'replacementGroupSummaries' => $replacementGroupSummaries ?? []])
+                                    @if($advanceExpiringSoon)
+                                        <p class="mt-1 text-xs font-semibold text-red-700">Next billing soon</p>
+                                    @endif
                                 </div>
                             </td>
                             <td class="px-4 sm:px-6 py-4">
@@ -242,6 +264,18 @@
                             </td>
                             <td class="px-4 sm:px-6 py-4 text-sm text-gray-600 hidden xl:table-cell whitespace-nowrap">
                                 {{ $starlink->start_date ? \Illuminate\Support\Carbon::parse($starlink->start_date)->format('M d, Y') : '—' }}
+                            </td>
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
+                                @if($starlink->advance_payment_until)
+                                    <span class="text-sm {{ $advanceExpiringSoon ? 'text-red-700 font-semibold' : 'text-gray-700' }}">
+                                        {{ $starlink->advance_payment_until->format('M d, Y') }}
+                                    </span>
+                                    @if($advanceExpiringSoon)
+                                        <span class="mt-0.5 block text-[11px] font-medium text-red-600">Expiring ≤ 1 mo</span>
+                                    @endif
+                                @else
+                                    <span class="text-gray-400 text-sm">—</span>
+                                @endif
                             </td>
                             <td class="px-4 sm:px-6 py-4 whitespace-nowrap hidden lg:table-cell">
                                 @if($starlink->plan)
@@ -284,7 +318,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 sm:px-6 py-16 text-center">
+                            <td colspan="10" class="px-4 sm:px-6 py-16 text-center">
                                 <div class="flex flex-col items-center">
                                     <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                                         <svg class="w-7 h-7 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path></svg>
@@ -337,6 +371,15 @@
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Office / location</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900 break-words" x-text="device.office_location || '—'"></dd></div>
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Client Name</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900 break-words" x-text="device.municipality || '—'"></dd></div>
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Start date</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900" x-text="device.start_date_formatted || '—'"></dd></div>
+                        <div>
+                            <dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Advance payment until</dt>
+                            <dd class="mt-1.5 text-sm sm:text-base" :class="device.advance_payment_expiring_soon ? 'text-red-700 font-semibold' : 'text-gray-900'">
+                                <span x-text="device.advance_payment_until_formatted || '—'"></span>
+                                <span x-show="device.advance_payment_expiring_soon" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Expiring soon · next billing</span>
+                            </dd>
+                        </div>
+                        <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Last paid date</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900" x-text="device.last_paid_date_formatted || '—'"></dd></div>
+                        <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Next billing date</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900" x-text="device.next_billing_date_formatted || '—'"></dd></div>
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">PO No.</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900 break-words" x-text="device.po_no || '—'"></dd></div>
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Contact email</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900 break-all" x-text="device.contact_email || '—'"></dd></div>
                         <div><dt class="text-xs sm:text-sm font-medium text-gray-500 uppercase tracking-wider">Plan</dt><dd class="mt-1.5 text-sm sm:text-base text-gray-900 break-words" x-text="device.plan || '—'"></dd></div>

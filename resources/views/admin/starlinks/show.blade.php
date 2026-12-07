@@ -64,6 +64,23 @@
                     <dd class="mt-1 text-sm text-gray-900">{{ $starlink->start_date ? $starlink->start_date->format('M j, Y') : '—' }}</dd>
                 </div>
                 <div>
+                    <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Advance payment until</dt>
+                    <dd class="mt-1 text-sm {{ $starlink->isAdvancePaymentExpiringSoon() ? 'text-red-700 font-semibold' : 'text-gray-900' }}">
+                        {{ $starlink->advance_payment_until ? $starlink->advance_payment_until->format('M j, Y') : '—' }}
+                        @if($starlink->isAdvancePaymentExpiringSoon())
+                            <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Expiring soon · next billing</span>
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Last paid date</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $starlink->last_paid_date ? $starlink->last_paid_date->format('M j, Y') : '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Next billing date</dt>
+                    <dd class="mt-1 text-sm text-gray-900">{{ $starlink->next_billing_date ? $starlink->next_billing_date->format('M j, Y') : '—' }}</dd>
+                </div>
+                <div>
                     <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">PO No.</dt>
                     <dd class="mt-1 text-sm text-gray-900">{{ $starlink->po_no ?? '—' }}</dd>
                 </div>

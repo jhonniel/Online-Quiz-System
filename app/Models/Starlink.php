@@ -90,6 +90,26 @@ class Starlink extends Model
         return $check;
     }
 
+    /**
+     * True when advance payment is still active but ends within the next month
+     * (device is about to roll into the next billing cycle).
+     */
+    public function isAdvancePaymentExpiringSoon(int $withinDays = 30): bool
+    {
+        if (! $this->advance_payment_until) {
+            return false;
+        }
+
+        $today = now()->startOfDay();
+        $until = $this->advance_payment_until->copy()->startOfDay();
+
+        if ($until->lt($today)) {
+            return false;
+        }
+
+        return $until->lte($today->copy()->addDays(max(1, $withinDays)));
+    }
+
     public function linkedAccount(): BelongsTo
     {
         return $this->belongsTo(LinkedAccount::class);
