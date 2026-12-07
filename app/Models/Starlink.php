@@ -110,6 +110,18 @@ class Starlink extends Model
         return $until->lte($today->copy()->addDays(max(1, $withinDays)));
     }
 
+    /**
+     * True when advance payment until is already past.
+     */
+    public function isAdvancePaymentOver(): bool
+    {
+        if (! $this->advance_payment_until) {
+            return false;
+        }
+
+        return $this->advance_payment_until->copy()->startOfDay()->lt(now()->startOfDay());
+    }
+
     public function linkedAccount(): BelongsTo
     {
         return $this->belongsTo(LinkedAccount::class);

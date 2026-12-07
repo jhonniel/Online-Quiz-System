@@ -225,6 +225,7 @@ class StarlinkController extends Controller
                 'advance_payment_until' => $starlink->advance_payment_until?->format('Y-m-d'),
                 'advance_payment_until_formatted' => $starlink->advance_payment_until?->format('M j, Y'),
                 'advance_payment_expiring_soon' => $starlink->isAdvancePaymentExpiringSoon(),
+                'advance_payment_over' => $starlink->isAdvancePaymentOver(),
                 'last_paid_date' => $starlink->last_paid_date?->format('Y-m-d'),
                 'last_paid_date_formatted' => $starlink->last_paid_date?->format('M j, Y'),
                 'next_billing_date_formatted' => $starlink->next_billing_date?->format('M j, Y'),

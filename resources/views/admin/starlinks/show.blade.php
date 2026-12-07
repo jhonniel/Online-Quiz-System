@@ -65,9 +65,11 @@
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-gray-500 uppercase tracking-wider">Advance payment until</dt>
-                    <dd class="mt-1 text-sm {{ $starlink->isAdvancePaymentExpiringSoon() ? 'text-red-700 font-semibold' : 'text-gray-900' }}">
+                    <dd class="mt-1 text-sm {{ $starlink->isAdvancePaymentOver() ? 'text-amber-800 font-semibold' : ($starlink->isAdvancePaymentExpiringSoon() ? 'text-red-700 font-semibold' : 'text-gray-900') }}">
                         {{ $starlink->advance_payment_until ? $starlink->advance_payment_until->format('M j, Y') : '—' }}
-                        @if($starlink->isAdvancePaymentExpiringSoon())
+                        @if($starlink->isAdvancePaymentOver())
+                            <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-200 text-amber-900">Over</span>
+                        @elseif($starlink->isAdvancePaymentExpiringSoon())
                             <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Expiring soon · next billing</span>
                         @endif
                     </dd>
