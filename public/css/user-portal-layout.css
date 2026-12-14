@@ -812,6 +812,9 @@ body.user-portal-modal-open {
  */
 .app-shell-frame {
     display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
     height: calc(100vh - var(--layout-offset-mobile, 0px));
@@ -827,8 +830,33 @@ body.user-portal-modal-open {
 
 .app-shell-frame > .flex-1 {
     flex: 1 1 0%;
+    width: auto;
+    max-width: 100%;
     min-width: 0;
     min-height: 0;
+}
+
+/* Profile story avatar — keep a perfect circle even if utility width is missing/overridden */
+.story-bar-self-wrap,
+.story-avatar-shell,
+.story-avatar-trigger,
+.story-ring {
+    flex-shrink: 0 !important;
+    max-width: none !important;
+}
+
+.story-avatar-inner.w-32 {
+    width: 8rem !important;
+    height: 8rem !important;
+    min-width: 8rem !important;
+    min-height: 8rem !important;
+}
+
+.story-avatar-inner img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: cover !important;
 }
 
 /* Desktop rail wrapper: keep a stable width before Alpine hydrates */

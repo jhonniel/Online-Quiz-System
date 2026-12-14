@@ -227,7 +227,7 @@
         </div>
     </x-user-surface-card>
 
-    <x-user-dashboard-section title="Friends & requests" description="Search for colleagues, manage requests, and grow your network." eyebrow="Network">
+    <x-user-dashboard-section title="Friends & requests" description="Search for colleagues, manage requests, and grow your network." eyebrow="Network" class="!overflow-visible">
         <div class="-mx-1 sm:mx-0">
             <!-- Search for Friends -->
             <div class="mb-6">
@@ -244,7 +244,7 @@
                         </div>
                     </div>
                     <div class="flex-1 max-w-md">
-                        <div class="relative z-30 overflow-visible">
+                        <div class="relative z-30">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -253,13 +253,15 @@
                             <input type="text"
                                    id="friend-search"
                                    placeholder="Search by full name, email..."
-                                   class="block w-full pl-9 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-all duration-200">
+                                   class="block w-full pl-9 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-all duration-200"
+                                   autocomplete="off">
                             <button type="button" id="clear-search" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 hidden">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                 </svg>
                             </button>
-                            <div id="search-results" class="absolute z-[100] w-full min-w-[20rem] sm:min-w-[28rem] mt-2 bg-white border border-gray-200 rounded-lg shadow-xl hidden max-h-80 overflow-y-auto">
+                            {{-- Fixed positioning is applied in JS so parent overflow cannot clip results --}}
+                            <div id="search-results" class="fixed z-[200] hidden max-h-80 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-xl">
                                 <!-- Search results will be populated here -->
                             </div>
                         </div>
@@ -455,6 +457,56 @@
 <script>
     let searchTimeout;
     const friendSearchUrl = @json(route('friends.search'));
+
+    function placeFriendSearchResults() {
+        const input = document.getElementById('friend-search');
+        const results = document.getElementById('search-results');
+        if (!input || !results || results.classList.contains('hidden')) {
+            return;
+        }
+
+        const rect = input.getBoundingClientRect();
+        const gap = 8;
+        const width = Math.max(rect.width, Math.min(window.innerWidth - 16, window.innerWidth < 640 ? 320 : 448));
+        let left = rect.left;
+        if (left + width > window.innerWidth - 8) {
+            left = Math.max(8, window.innerWidth - width - 8);
+        }
+        if (left < 8) {
+            left = 8;
+        }
+
+        const spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+        const spaceAbove = rect.top - gap - 8;
+        const preferAbove = spaceBelow < 200 && spaceAbove > spaceBelow;
+        const available = preferAbove ? spaceAbove : spaceBelow;
+        const maxHeight = Math.max(160, Math.min(320, available));
+        const top = preferAbove
+            ? Math.max(8, rect.top - maxHeight - gap)
+            : rect.bottom + gap;
+
+        results.style.top = top + 'px';
+        results.style.left = left + 'px';
+        results.style.width = width + 'px';
+        results.style.maxHeight = maxHeight + 'px';
+    }
+
+    function showFriendSearchResults() {
+        const results = document.getElementById('search-results');
+        if (!results) {
+            return;
+        }
+        results.classList.remove('hidden');
+        placeFriendSearchResults();
+    }
+
+    function hideFriendSearchResults() {
+        const results = document.getElementById('search-results');
+        if (!results) {
+            return;
+        }
+        results.classList.add('hidden');
+    }
     const anonymousChatStartUrl = @json(route('anonymous-chat.start'));
 
     function escapeHtml(text) {
@@ -609,7 +661,7 @@
                     return;
                 }
 
-                document.getElementById('search-results').classList.add('hidden');
+                hideFriendSearchResults();
                 document.getElementById('friend-search').value = '';
                 window.location.href = data.redirect_url;
             })
@@ -626,7 +678,7 @@
         const clearButton = document.getElementById('clear-search');
 
         searchInput.value = '';
-        resultsDiv.classList.add('hidden');
+        hideFriendSearchResults();
         clearButton.classList.add('hidden');
         filterFriendListCards('');
     });
@@ -650,13 +702,13 @@
         filterFriendListCards(query);
 
         if (query.trim().length < 1) {
-            resultsDiv.classList.add('hidden');
+            hideFriendSearchResults();
             return;
         }
 
         searchTimeout = setTimeout(() => {
             resultsDiv.innerHTML = '<p class="text-sm text-gray-500 py-4 text-center">Loading…</p>';
-            resultsDiv.classList.remove('hidden');
+            showFriendSearchResults();
 
             fetch(`${friendSearchUrl}?q=${encodeURIComponent(query.trim())}`, {
                 method: 'GET',
@@ -675,7 +727,7 @@
             })
             .then(users => {
                 renderSearchResults(users, resultsDiv);
-                resultsDiv.classList.remove('hidden');
+                showFriendSearchResults();
             })
             .catch(error => {
                 console.error('Search error:', error);
@@ -685,7 +737,7 @@
                         <p class="text-gray-400 text-xs mt-1">Please try again</p>
                     </div>
                 `;
-                resultsDiv.classList.remove('hidden');
+                showFriendSearchResults();
             });
         }, 250);
     });
@@ -719,7 +771,7 @@
         } else if (status === 'blocked') {
             showNotification('User is blocked', 'error');
         }
-        document.getElementById('search-results').classList.add('hidden');
+        hideFriendSearchResults();
         document.getElementById('friend-search').value = '';
     }
 
@@ -927,10 +979,25 @@
     document.addEventListener('click', function(e) {
         const searchResults = document.getElementById('search-results');
         const searchInput = document.getElementById('friend-search');
-        if (!searchResults.contains(e.target) && !searchInput.contains(e.target)) {
-            searchResults.classList.add('hidden');
+        const clearButton = document.getElementById('clear-search');
+        if (!searchResults || !searchInput) {
+            return;
+        }
+        if (
+            !searchResults.contains(e.target)
+            && !searchInput.contains(e.target)
+            && !(clearButton && clearButton.contains(e.target))
+        ) {
+            hideFriendSearchResults();
         }
     });
+
+    window.addEventListener('resize', placeFriendSearchResults);
+    document.querySelector('.user-portal-main-flow')?.addEventListener('scroll', () => {
+        if (!document.getElementById('search-results')?.classList.contains('hidden')) {
+            placeFriendSearchResults();
+        }
+    }, { passive: true });
 </script>
 
 <x-story-ui :feed="$storyFeed" />
