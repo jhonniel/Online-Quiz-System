@@ -216,11 +216,13 @@
         class="flex min-h-0 overflow-hidden h-[calc(100vh-var(--layout-offset-mobile))] sm:h-[calc(100vh-var(--layout-offset-desktop))]"
         style="--layout-offset-mobile: {{ $layoutOffsetMobilePx }}px; --layout-offset-desktop: {{ $layoutOffsetDesktopPx }}px;"
     >
-        <!-- Sidebar -->
+        <!-- Sidebar: header + scrolling nav + pinned profile (grid keeps the footer from scrolling) -->
         <div class="hidden h-full min-h-0 lg:flex lg:flex-shrink-0">
-            <div class="flex h-full min-h-0 flex-col transition-all duration-300 bg-gray-900" :class="sidebarCollapsed ? 'w-16 user-sidebar--collapsed' : 'w-64'" data-user-sidebar>
+            <div class="user-sidebar-shell grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] transition-all duration-300 bg-gray-900"
+                 :class="sidebarCollapsed ? 'w-16 user-sidebar--collapsed' : 'w-64'"
+                 data-user-sidebar>
                 <!-- Sidebar Header -->
-                <div class="flex items-center h-16 flex-shrink-0 px-4 bg-indigo-600 min-w-0" data-sidebar-brand-root>
+                <div class="flex h-16 items-center px-4 bg-indigo-600 min-w-0" data-sidebar-brand-root>
                     <div class="flex items-center min-w-0 flex-1 gap-2 overflow-hidden" :class="sidebarCollapsed ? 'justify-center' : ''">
                         @if($settings['system_logo'])
                             <img src="{{ $settings['system_logo_url'] ?? '' }}"
@@ -238,19 +240,13 @@
                     </div>
                 </div>
 
-                <!-- Navigation: only the nav scrolls, the profile block below stays pinned -->
-                <div class="flex-1 min-h-0 flex flex-col bg-gray-900 user-sidebar">
-                    <nav class="user-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
-                        @include('components.nav.partial-admin-sidebar')
+                <!-- Navigation: only this region scrolls -->
+                <nav class="user-sidebar-scroll user-sidebar min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
+                    @include('components.nav.partial-admin-sidebar')
+                </nav>
 
-
-                        <!-- Admin Permission section removed -->
-
-                    </nav>
-
-                    <!-- User Profile Section (pinned) -->
-                    @include('components.nav.user-sidebar-profile', ['mobile' => false])
-                </div>
+                <!-- User Profile Section (pinned to bottom of the rail) -->
+                @include('components.nav.user-sidebar-profile', ['mobile' => false])
             </div>
         </div>
 
@@ -272,9 +268,9 @@
                  x-transition:leave-start="translate-x-0"
                  x-transition:leave-end="-translate-x-full"
                  class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 user-sidebar" data-user-sidebar>
-                <div class="flex flex-col h-full bg-gray-900">
+                <div class="user-sidebar-shell grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-gray-900">
                     <!-- Mobile sidebar header -->
-                    <div class="flex items-center justify-between h-16 flex-shrink-0 px-4 bg-indigo-600 min-w-0 gap-2" data-sidebar-brand-root>
+                    <div class="flex items-center justify-between h-16 px-4 bg-indigo-600 min-w-0 gap-2" data-sidebar-brand-root>
                         <div class="flex items-center min-w-0 flex-1 gap-2 overflow-hidden">
                             @if($settings['system_logo'])
                                 <img src="{{ $settings['system_logo_url'] ?? '' }}"
@@ -297,7 +293,7 @@
                     </div>
 
                     <!-- Mobile navigation: only the nav scrolls, the profile block below stays pinned -->
-                    <nav class="user-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
+                    <nav class="user-sidebar-scroll min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
                         @if(auth()->user()->usesHrDashboard())
                         <a href="{{ route('admin.hr-dashboard') }}"
                            @click="sidebarOpen = false"

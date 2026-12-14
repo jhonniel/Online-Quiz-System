@@ -454,17 +454,27 @@
         background-color: #111827;
     }
 
-    /* Keep the rail height-bound so the profile footer can stay pinned. */
-    [data-user-sidebar] {
+    /*
+     * Desktop rail: header / scrollable nav / pinned profile.
+     * CSS grid is more reliable than nested flex for keeping the footer fixed.
+     */
+    [data-user-sidebar].user-sidebar-shell {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        height: 100%;
         min-height: 0;
+        overflow: hidden;
+    }
+
+    [data-user-sidebar] .user-sidebar-scroll {
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .user-sidebar-profile {
         flex-shrink: 0;
-    }
-
-    .user-sidebar nav {
-        @apply px-2 py-4;
     }
 
     /* Sidebar nav is the only scrolling area; keep its scrollbar slim and dark. */

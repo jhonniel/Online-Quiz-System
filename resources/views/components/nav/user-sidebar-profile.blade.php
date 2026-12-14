@@ -10,30 +10,30 @@
     $sidebarProfileMobile = (bool) ($mobile ?? false);
     $sidebarProfileActive = request()->is('profile', 'profile/*');
 @endphp
-<div class="user-sidebar-profile flex-shrink-0 border-t border-gray-700 bg-gray-800 py-3 {{ $sidebarProfileMobile ? 'px-3' : '' }}"
+<div class="user-sidebar-profile shrink-0 border-t border-gray-700 bg-gray-800 py-3 {{ $sidebarProfileMobile ? 'px-3' : '' }}"
      @unless($sidebarProfileMobile) :class="sidebarCollapsed ? 'px-2' : 'px-3'" @endunless>
-    <div class="flex items-center gap-1">
+    <div class="flex min-w-0 flex-nowrap items-center gap-1">
         <a href="{{ url('/profile') }}"
            title="{{ $sidebarProfileUser->name }}"
            @if($sidebarProfileMobile) @click="sidebarOpen = false" @endif
-           class="flex items-center min-w-0 flex-1 rounded-md p-1 transition-colors duration-200 hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 {{ $sidebarProfileActive ? 'bg-gray-700' : '' }}"
+           class="flex min-w-0 flex-1 items-center overflow-hidden rounded-md p-1 transition-colors duration-200 hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 {{ $sidebarProfileActive ? 'bg-gray-700' : '' }}"
            @unless($sidebarProfileMobile) :class="sidebarCollapsed ? 'justify-center' : ''" @endunless>
             <img src="{{ $sidebarProfileUser->getProfilePictureUrl() }}"
                  alt="{{ $sidebarProfileUser->name }}"
-                 class="h-10 w-10 flex-shrink-0 rounded-full object-cover bg-indigo-100">
-            <div class="ml-3 min-w-0 flex-1" @unless($sidebarProfileMobile) x-show="!sidebarCollapsed" @endunless>
-                <p class="text-sm font-medium text-white truncate"><x-user-name :user="$sidebarProfileUser" :size="16" class="text-white" /></p>
-                <p class="text-xs text-gray-400 truncate">{{ $sidebarProfileUser->getRankText() }}</p>
+                 class="h-10 w-10 shrink-0 rounded-full object-cover bg-indigo-100">
+            <div class="ml-3 min-w-0 flex-1 overflow-hidden" @unless($sidebarProfileMobile) x-show="!sidebarCollapsed" @endunless>
+                <p class="truncate text-sm font-medium text-white"><x-user-name :user="$sidebarProfileUser" :size="16" class="text-white" /></p>
+                <p class="truncate text-xs text-gray-400">{{ $sidebarProfileUser->getRankText() }}</p>
             </div>
         </a>
 
-        <div class="relative flex-shrink-0"
+        <div class="relative shrink-0 self-center"
              x-data="{ open: false }"
              @keydown.escape.window="open = false"
              @unless($sidebarProfileMobile) x-show="!sidebarCollapsed" @endunless>
             <button type="button"
                     @click="open = !open"
-                    class="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors duration-200 hover:bg-gray-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors duration-200 hover:bg-gray-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :aria-expanded="open.toString()"
                     aria-haspopup="true"
                     aria-label="Account menu">

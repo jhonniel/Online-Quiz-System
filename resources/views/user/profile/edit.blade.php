@@ -22,8 +22,14 @@
         @csrf
         @method('PUT')
 
-        <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-3">
-            <div class="min-w-0 space-y-4 sm:space-y-5 xl:col-span-2">
+        <div @class([
+            'grid grid-cols-1 items-start gap-4 sm:gap-5',
+            'xl:grid-cols-3' => $user->canCustomizeThemeColor(),
+        ])>
+            <div @class([
+                'min-w-0 space-y-4 sm:space-y-5',
+                'xl:col-span-2' => $user->canCustomizeThemeColor(),
+            ])>
                 <!-- Profile photos -->
                 <x-user-panel title="Profile Photos" subtitle="Your cover photo and profile picture, as shown on your profile.">
                     <div>
@@ -158,145 +164,23 @@
                 </x-user-panel>
             </div>
 
-            <div class="min-w-0 space-y-4 sm:space-y-5">
-                <!-- E-Signature -->
-                <x-user-panel title="E-Signature" subtitle="Upload a PNG image of your signature. It will be stored securely and can be used on documents.">
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6 xl:flex-col xl:gap-4">
-                        <div id="e-signature-slot" class="flex-shrink-0">
-                            @if($user->hasESignature())
-                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 inline-block">
-                                    <img id="e-signature-preview"
-                                         src="{{ $user->getESignatureUrl() }}"
-                                         alt="E-Signature"
-                                         class="max-h-24 max-w-xs object-contain">
-                                </div>
-                            @else
-                                <div id="e-signature-placeholder"
-                                     class="w-48 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
-                                    <div class="text-center text-gray-400 px-3">
-                                        <svg class="w-8 h-8 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                        </svg>
-                                        <p class="text-xs">No e-signature</p>
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="flex min-w-0 flex-col items-start space-y-2">
-                            <label for="e_signature" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                                </svg>
-                                Upload E-Signature
-                            </label>
-                            <input type="file"
-                                   id="e_signature"
-                                   name="e_signature"
-                                   accept="image/png,.png"
-                                   class="hidden"
-                                   onchange="previewESignature(this)">
-                            <p class="text-xs text-gray-500">PNG only, up to 1.5MB. Saves automatically when selected.</p>
-                            <p id="e-signature-status" class="text-xs text-gray-500 hidden"></p>
-                            @error('e_signature')
-                                <p class="text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-
-                            @if($user->hasESignature())
-                                <button type="button"
-                                        onclick="removeESignature()"
-                                        class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                    </svg>
-                                    Remove E-Signature
-                                </button>
-                            @endif
-                        </div>
-                    </div>
-                </x-user-panel>
-
-                @if($user->isStaffMember())
-                <!-- P12 Digital Certificate -->
-                <x-user-panel id="p12-certificate-section" title="P12 Digital Certificate" subtitle="Upload your PKCS#12 (.p12 or .pfx) certificate for digitally signing employee documents. Stored securely on cloud storage.">
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6 xl:flex-col xl:gap-4">
-                        <div class="flex-shrink-0">
-                            <div id="p12-certificate-status-card"
-                                 class="w-48 rounded-lg border-2 {{ $user->hasP12Certificate() ? 'border-green-200 bg-green-50' : 'border-dashed border-gray-300 bg-gray-50' }} p-4 flex items-center justify-center min-h-[6rem]">
-                                @if($user->hasP12Certificate())
-                                    <div class="text-center text-green-700">
-                                        <svg class="w-10 h-10 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                                        </svg>
-                                        <p class="text-sm font-medium">Certificate on file</p>
-                                    </div>
-                                @else
-                                    <div class="text-center text-gray-400 px-3">
-                                        <svg class="w-8 h-8 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                        </svg>
-                                        <p class="text-xs">No certificate</p>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="flex w-full min-w-0 max-w-md flex-1 flex-col space-y-3">
-                            <div>
-                                <label for="p12_certificate" class="block text-sm font-medium text-gray-700 mb-1">Certificate file</label>
-                                <input type="file"
-                                       id="p12_certificate"
-                                       name="p12_certificate"
-                                       accept=".p12,.pfx,application/x-pkcs12"
-                                       class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                                <p class="mt-1 text-xs text-gray-500">.p12 or .pfx only, up to 5MB.</p>
-                            </div>
-                            <div>
-                                <label for="p12_certificate_password" class="block text-sm font-medium text-gray-700 mb-1">Certificate password</label>
-                                <input type="password"
-                                       id="p12_certificate_password"
-                                       name="p12_certificate_password"
-                                       autocomplete="new-password"
-                                       class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                                       placeholder="Enter certificate password">
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button"
-                                        onclick="uploadP12Certificate()"
-                                        class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                                    Save Certificate
-                                </button>
-                                @if($user->hasP12Certificate())
-                                    <button type="button"
-                                            id="remove-p12-certificate-btn"
-                                            onclick="removeP12Certificate()"
-                                            class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
-                                        Remove Certificate
-                                    </button>
-                                @endif
-                            </div>
-                            <p id="p12-certificate-status" class="text-xs text-gray-500 hidden"></p>
-                        </div>
-                    </div>
-                </x-user-panel>
-                @endif
-
-                @if($user->canCustomizeThemeColor())
-                    @php
-                        $accountThemeColor = old('theme_color', $user->theme_color ?: \App\Support\UserThemeColor::DEFAULT);
-                    @endphp
+            @if($user->canCustomizeThemeColor())
+                @php
+                    $accountThemeColor = old('theme_color', $user->theme_color ?: \App\Support\UserThemeColor::DEFAULT);
+                @endphp
+                <div class="min-w-0 w-full">
                     <!-- Account theme -->
                     <x-user-panel title="Account Theme" subtitle="Color for your sidebar, navigation, buttons, banners, charts, and lists.">
-                        <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                             <label for="theme_color" class="inline-flex items-center gap-3 cursor-pointer">
                                 <input type="color"
                                        name="theme_color"
                                        id="theme_color"
                                        value="{{ $accountThemeColor }}"
-                                       class="h-12 w-16 rounded-lg border border-gray-300 cursor-pointer bg-white p-1">
+                                       class="h-12 w-16 shrink-0 rounded-lg border border-gray-300 cursor-pointer bg-white p-1">
                                 <span class="text-sm font-medium text-gray-700">Account color</span>
                             </label>
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-3">
                                 <label for="theme_color_hex" class="sr-only">Account color hex</label>
                                 <input type="text"
                                        id="theme_color_hex"
@@ -304,18 +188,146 @@
                                        maxlength="7"
                                        pattern="^#[0-9A-Fa-f]{6}$"
                                        class="block w-28 px-3 py-2 border border-gray-300 rounded-md shadow-sm font-mono text-sm uppercase focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 @error('theme_color') border-red-300 @enderror">
+                                <div id="theme-color-preview"
+                                     class="h-10 w-10 shrink-0 rounded-full border-2 border-white shadow-md ring-1 ring-gray-200"
+                                     style="background-color: {{ $accountThemeColor }};"
+                                     title="Account color preview"></div>
                             </div>
-                            <div id="theme-color-preview"
-                                 class="h-10 w-10 rounded-full border-2 border-white shadow-md ring-1 ring-gray-200"
-                                 style="background-color: {{ $accountThemeColor }};"
-                                 title="Account color preview"></div>
                         </div>
                         @error('theme_color')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </x-user-panel>
-                @endif
-            </div>
+                </div>
+            @endif
+        </div>
+
+        {{-- Credentials: side by side on desktop --}}
+        <div @class([
+            'mt-4 grid grid-cols-1 items-stretch gap-4 sm:mt-5 sm:gap-5',
+            'lg:grid-cols-2' => $user->isStaffMember(),
+        ])>
+            <!-- E-Signature -->
+            <x-user-panel class="h-full" title="E-Signature" subtitle="Upload a PNG image of your signature. It will be stored securely and can be used on documents.">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+                    <div id="e-signature-slot" class="flex-shrink-0">
+                        @if($user->hasESignature())
+                            <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 inline-block">
+                                <img id="e-signature-preview"
+                                     src="{{ $user->getESignatureUrl() }}"
+                                     alt="E-Signature"
+                                     class="max-h-24 max-w-[12rem] object-contain">
+                            </div>
+                        @else
+                            <div id="e-signature-placeholder"
+                                 class="w-48 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
+                                <div class="text-center text-gray-400 px-3">
+                                    <svg class="w-8 h-8 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                    <p class="text-xs">No e-signature</p>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex min-w-0 flex-1 flex-col items-start space-y-2">
+                        <label for="e_signature" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            Upload E-Signature
+                        </label>
+                        <input type="file"
+                               id="e_signature"
+                               name="e_signature"
+                               accept="image/png,.png"
+                               class="hidden"
+                               onchange="previewESignature(this)">
+                        <p class="text-xs text-gray-500">PNG only, up to 1.5MB. Saves automatically when selected.</p>
+                        <p id="e-signature-status" class="text-xs text-gray-500 hidden"></p>
+                        @error('e_signature')
+                            <p class="text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+
+                        @if($user->hasESignature())
+                            <button type="button"
+                                    onclick="removeESignature()"
+                                    class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                                Remove E-Signature
+                            </button>
+                        @endif
+                    </div>
+                </div>
+            </x-user-panel>
+
+            @if($user->isStaffMember())
+            <!-- P12 Digital Certificate -->
+            <x-user-panel id="p12-certificate-section" class="h-full" title="P12 Digital Certificate" subtitle="Upload your PKCS#12 (.p12 or .pfx) certificate for digitally signing employee documents. Stored securely on cloud storage.">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
+                    <div class="flex-shrink-0">
+                        <div id="p12-certificate-status-card"
+                             class="w-40 rounded-lg border-2 {{ $user->hasP12Certificate() ? 'border-green-200 bg-green-50' : 'border-dashed border-gray-300 bg-gray-50' }} p-4 flex items-center justify-center min-h-[6rem]">
+                            @if($user->hasP12Certificate())
+                                <div class="text-center text-green-700">
+                                    <svg class="w-10 h-10 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                    </svg>
+                                    <p class="text-sm font-medium">Certificate on file</p>
+                                </div>
+                            @else
+                                <div class="text-center text-gray-400 px-3">
+                                    <svg class="w-8 h-8 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                    </svg>
+                                    <p class="text-xs">No certificate</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="flex w-full min-w-0 flex-1 flex-col space-y-3">
+                        <div>
+                            <label for="p12_certificate" class="block text-sm font-medium text-gray-700 mb-1">Certificate file</label>
+                            <input type="file"
+                                   id="p12_certificate"
+                                   name="p12_certificate"
+                                   accept=".p12,.pfx,application/x-pkcs12"
+                                   class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <p class="mt-1 text-xs text-gray-500">.p12 or .pfx only, up to 5MB.</p>
+                        </div>
+                        <div>
+                            <label for="p12_certificate_password" class="block text-sm font-medium text-gray-700 mb-1">Certificate password</label>
+                            <input type="password"
+                                   id="p12_certificate_password"
+                                   name="p12_certificate_password"
+                                   autocomplete="new-password"
+                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                   placeholder="Enter certificate password">
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button"
+                                    onclick="uploadP12Certificate()"
+                                    class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                Save Certificate
+                            </button>
+                            @if($user->hasP12Certificate())
+                                <button type="button"
+                                        id="remove-p12-certificate-btn"
+                                        onclick="removeP12Certificate()"
+                                        class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                                    Remove Certificate
+                                </button>
+                            @endif
+                        </div>
+                        <p id="p12-certificate-status" class="text-xs text-gray-500 hidden"></p>
+                    </div>
+                </div>
+            </x-user-panel>
+            @endif
         </div>
 
         {{--
@@ -346,7 +358,7 @@
     <x-user-panel title="Change Password" subtitle="Enter your current password, then choose a new one.">
         <form id="password-form" action="{{ url('/profile/password/change') }}" method="POST" class="space-y-5">
             @csrf
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 <div class="min-w-0">
                     <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
                     <input type="password"
@@ -374,7 +386,7 @@
                     @enderror
                 </div>
 
-                <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+                <div class="min-w-0">
                     <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
                     <input type="password"
                            id="new_password_confirmation"
@@ -641,7 +653,7 @@ function renderP12CertificateOnFile() {
         return;
     }
 
-    card.className = 'w-48 rounded-lg border-2 border-green-200 bg-green-50 p-4 flex items-center justify-center min-h-[6rem]';
+    card.className = 'w-40 rounded-lg border-2 border-green-200 bg-green-50 p-4 flex items-center justify-center min-h-[6rem]';
     card.innerHTML = `<div class="text-center text-green-700">
         <svg class="w-10 h-10 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -670,7 +682,7 @@ function renderP12CertificateEmpty() {
         return;
     }
 
-    card.className = 'w-48 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 flex items-center justify-center min-h-[6rem]';
+    card.className = 'w-40 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-4 flex items-center justify-center min-h-[6rem]';
     card.innerHTML = `<div class="text-center text-gray-400 px-3">
         <svg class="w-8 h-8 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
