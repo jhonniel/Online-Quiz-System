@@ -112,7 +112,7 @@
             ])
         @endif
     @endauth
-    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=18">
+    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=19">
 </head>
 
 @php
@@ -213,12 +213,12 @@
         </script>
     @endif
     <div
-        class="flex min-h-0 overflow-hidden h-[calc(100vh-var(--layout-offset-mobile))] sm:h-[calc(100vh-var(--layout-offset-desktop))]"
+        class="app-shell-frame"
         style="--layout-offset-mobile: {{ $layoutOffsetMobilePx }}px; --layout-offset-desktop: {{ $layoutOffsetDesktopPx }}px;"
     >
         <!-- Sidebar: header + scrolling nav + pinned profile (grid keeps the footer from scrolling) -->
         <div class="hidden h-full min-h-0 lg:flex lg:flex-shrink-0">
-            <div class="user-sidebar-shell grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] transition-all duration-300 bg-gray-900"
+            <div class="user-sidebar-shell transition-all duration-300 bg-gray-900"
                  :class="sidebarCollapsed ? 'w-16 user-sidebar--collapsed' : 'w-64'"
                  data-user-sidebar>
                 <!-- Sidebar Header -->
