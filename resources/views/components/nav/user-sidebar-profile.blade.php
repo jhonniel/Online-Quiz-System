@@ -1,6 +1,6 @@
 {{--
     User block pinned at the bottom of the user-portal sidebar.
-    Rendered outside the scrolling <nav>, so it stays visible while the navigation scrolls.
+    Account menu uses position:fixed so overflow on the rail does not clip it.
 
     $mobile = true  -> mobile drawer (always full width, closes the drawer on navigation)
     $mobile = false -> desktop sidebar (follows the collapsed rail state)
@@ -28,11 +28,54 @@
         </a>
 
         <div class="relative shrink-0 self-center"
-             x-data="{ open: false }"
-             @keydown.escape.window="open = false"
+             x-data="{
+                open: false,
+                menuStyle: '',
+                toggle() {
+                    this.open = !this.open;
+                    if (this.open) {
+                        this.$nextTick(() => this.place());
+                    }
+                },
+                place() {
+                    const btn = this.$refs.menuBtn;
+                    const menu = this.$refs.menuPanel;
+                    if (!btn || !menu) {
+                        return;
+                    }
+                    const rect = btn.getBoundingClientRect();
+                    const menuWidth = menu.offsetWidth || 192;
+                    const menuHeight = menu.offsetHeight || 96;
+                    let left = rect.right - menuWidth;
+                    let top = rect.top - menuHeight - 8;
+                    if (top < 8) {
+                        top = rect.bottom + 8;
+                    }
+                    if (left < 8) {
+                        left = 8;
+                    }
+                    if (left + menuWidth > window.innerWidth - 8) {
+                        left = Math.max(8, window.innerWidth - menuWidth - 8);
+                    }
+                    this.menuStyle = 'position:fixed;top:' + top + 'px;left:' + left + 'px;z-index:200;';
+                },
+                close() {
+                    this.open = false;
+                }
+             }"
+             x-init="
+                const scroller = $el.closest('.user-sidebar-scroll');
+                if (scroller) {
+                    scroller.addEventListener('scroll', () => { if (open) close(); }, { passive: true });
+                }
+             "
+             @keydown.escape.window="close()"
+             @resize.window="open && place()"
+             @scroll.window="open && close()"
              @unless($sidebarProfileMobile) x-show="!sidebarCollapsed" @endunless>
             <button type="button"
-                    @click="open = !open"
+                    x-ref="menuBtn"
+                    @click="toggle()"
                     class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors duration-200 hover:bg-gray-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                     :aria-expanded="open.toString()"
                     aria-haspopup="true"
@@ -43,16 +86,19 @@
             </button>
             <div x-show="open"
                  x-cloak
-                 @click.away="open = false"
+                 x-ref="menuPanel"
+                 @click.away="close()"
                  x-transition:enter="transition ease-out duration-100"
-                 x-transition:enter-start="transform opacity-0 scale-95"
-                 x-transition:enter-end="transform opacity-100 scale-100"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
                  x-transition:leave="transition ease-in duration-75"
-                 x-transition:leave-start="transform opacity-100 scale-100"
-                 x-transition:leave-end="transform opacity-0 scale-95"
-                 class="absolute right-0 bottom-full mb-2 w-48 origin-bottom-right bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 :style="menuStyle"
+                 class="w-48 origin-bottom-right rounded-md border border-gray-200 bg-white py-1 shadow-lg">
                 <a href="{{ url('/profile/edit') }}"
                    @if($sidebarProfileMobile) @click="sidebarOpen = false" @endif
+                   @click="close()"
                    class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
