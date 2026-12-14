@@ -112,7 +112,7 @@
             ])
         @endif
     @endauth
-    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=19">
+    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=20">
 </head>
 
 @php
@@ -217,9 +217,9 @@
         style="--layout-offset-mobile: {{ $layoutOffsetMobilePx }}px; --layout-offset-desktop: {{ $layoutOffsetDesktopPx }}px;"
     >
         <!-- Sidebar: header + scrolling nav + pinned profile (grid keeps the footer from scrolling) -->
-        <div class="hidden h-full min-h-0 lg:flex lg:flex-shrink-0">
-            <div class="user-sidebar-shell transition-all duration-300 bg-gray-900"
-                 :class="sidebarCollapsed ? 'w-16 user-sidebar--collapsed' : 'w-64'"
+        <div class="user-sidebar-rail">
+            <div class="user-sidebar-shell transition-all duration-300"
+                 :class="sidebarCollapsed ? 'user-sidebar--collapsed' : ''"
                  data-user-sidebar>
                 <!-- Sidebar Header -->
                 <div class="flex h-16 items-center px-4 bg-indigo-600 min-w-0" data-sidebar-brand-root>

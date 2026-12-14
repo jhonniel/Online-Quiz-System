@@ -810,16 +810,6 @@ body.user-portal-modal-open {
  * rail grow with the nav and the profile footer "scrolls away". These rules are
  * always loaded via user-portal-layout.css.
  */
-html,
-body.app-shell {
-    height: 100%;
-    max-height: 100%;
-}
-
-body.app-shell {
-    overflow: hidden;
-}
-
 .app-shell-frame {
     display: flex;
     min-height: 0;
@@ -836,29 +826,55 @@ body.app-shell {
 }
 
 .app-shell-frame > .flex-1 {
+    flex: 1 1 0%;
     min-width: 0;
     min-height: 0;
+}
+
+/* Desktop rail wrapper: keep a stable width before Alpine hydrates */
+.user-sidebar-rail {
+    display: none;
+    height: 100%;
+    min-height: 0;
+    flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+    .user-sidebar-rail {
+        display: flex;
+    }
 }
 
 .user-sidebar-shell {
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 16rem; /* w-64 — default expanded width */
     height: 100% !important;
     max-height: 100% !important;
     min-height: 0 !important;
     overflow: hidden !important;
+    background-color: #111827;
+}
+
+.user-sidebar-shell.user-sidebar--collapsed {
+    width: 4rem; /* w-16 */
 }
 
 .user-sidebar-shell > .user-sidebar-scroll {
     min-height: 0 !important;
+    min-width: 0 !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+    background-color: #111827;
 }
 
 .user-sidebar-shell > .user-sidebar-profile {
     flex-shrink: 0 !important;
+    min-width: 0 !important;
     position: relative;
-    z-index: 2;
+    z-index: 1;
+    background-color: #1f2937; /* gray-800 */
 }
