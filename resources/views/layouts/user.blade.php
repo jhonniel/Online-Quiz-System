@@ -112,7 +112,7 @@
             ])
         @endif
     @endauth
-    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=20">
+    <link rel="stylesheet" href="{{ asset('css/user-portal-layout.css') }}?v=21">
 </head>
 
 @php
@@ -240,13 +240,13 @@
                     </div>
                 </div>
 
-                <!-- Navigation: only this region scrolls -->
-                <nav class="user-sidebar-scroll user-sidebar min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
-                    @include('components.nav.partial-admin-sidebar')
-                </nav>
-
-                <!-- User Profile Section (pinned to bottom of the rail) -->
-                @include('components.nav.user-sidebar-profile', ['mobile' => false])
+                {{-- One scrollport: nav + sticky profile share the same scrollbar (no cutoff seam). --}}
+                <div class="user-sidebar-scroll user-sidebar min-h-0">
+                    <nav class="user-sidebar-nav px-2 py-4 space-y-1">
+                        @include('components.nav.partial-admin-sidebar')
+                    </nav>
+                    @include('components.nav.user-sidebar-profile', ['mobile' => false])
+                </div>
             </div>
         </div>
 
@@ -268,7 +268,7 @@
                  x-transition:leave-start="translate-x-0"
                  x-transition:leave-end="-translate-x-full"
                  class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 user-sidebar" data-user-sidebar>
-                <div class="user-sidebar-shell grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-gray-900">
+                <div class="user-sidebar-shell">
                     <!-- Mobile sidebar header -->
                     <div class="flex items-center justify-between h-16 px-4 bg-indigo-600 min-w-0 gap-2" data-sidebar-brand-root>
                         <div class="flex items-center min-w-0 flex-1 gap-2 overflow-hidden">
@@ -292,8 +292,9 @@
                         </button>
                     </div>
 
-                    <!-- Mobile navigation: only the nav scrolls, the profile block below stays pinned -->
-                    <nav class="user-sidebar-scroll min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
+                    <!-- Mobile: one scrollport with sticky profile (same as desktop) -->
+                    <div class="user-sidebar-scroll min-h-0">
+                    <nav class="user-sidebar-nav px-2 py-4 space-y-1">
                         @if(auth()->user()->usesHrDashboard())
                         <a href="{{ route('admin.hr-dashboard') }}"
                            @click="sidebarOpen = false"
@@ -604,9 +605,8 @@
                         @endif
 
                     </nav>
-
-                    <!-- Mobile user profile section (pinned) -->
                     @include('components.nav.user-sidebar-profile', ['mobile' => true])
+                    </div>
                 </div>
             </div>
         </div>

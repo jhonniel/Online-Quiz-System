@@ -847,7 +847,7 @@ body.user-portal-modal-open {
 
 .user-sidebar-shell {
     display: grid !important;
-    grid-template-rows: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
     grid-template-columns: minmax(0, 1fr) !important;
     width: 16rem; /* w-64 — default expanded width */
     height: 100% !important;
@@ -861,7 +861,14 @@ body.user-portal-modal-open {
     width: 4rem; /* w-16 */
 }
 
+/*
+ * Single scrollport for links + profile. Profile is sticky at the bottom so the
+ * scrollbar runs the full rail height (no cutoff seam above the user block).
+ */
 .user-sidebar-shell > .user-sidebar-scroll {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
     min-height: 0 !important;
     min-width: 0 !important;
     overflow-x: hidden !important;
@@ -869,12 +876,21 @@ body.user-portal-modal-open {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     background-color: #111827;
+    scrollbar-gutter: stable;
 }
 
-.user-sidebar-shell > .user-sidebar-profile {
-    flex-shrink: 0 !important;
+.user-sidebar-shell .user-sidebar-nav {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.user-sidebar-shell .user-sidebar-profile {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 5;
+    flex: 0 0 auto !important;
     min-width: 0 !important;
-    position: relative;
-    z-index: 1;
+    margin-top: auto;
     background-color: #1f2937; /* gray-800 */
+    box-shadow: 0 -8px 16px rgba(17, 24, 39, 0.55);
 }
