@@ -310,6 +310,7 @@
                     <div id="wfh-section" class="space-y-4 {{ old('type', $editData['type']) == 'work_from_home' ? '' : 'hidden' }}">
                         <div class="border-t border-gray-200 pt-4 mt-4">
                             <h2 class="text-sm font-semibold text-gray-900 mb-2">Work From Home Details</h2>
+                            <p class="text-xs text-amber-700 mb-2">Must be filed at least 24 hours in advance. Same-day / today requests are not allowed.</p>
                         </div>
 
                         <!-- Work Mode -->
@@ -495,12 +496,14 @@
 
     const leaveDateBounds = {
         today: @json(now()->toDateString()),
+        tomorrow: @json(now()->addDay()->toDateString()),
         overtimeMin: @json(now()->subDays(7)->toDateString()),
         overtimeTravelMin: @json(now()->subDays(30)->toDateString()),
         overtimeMax: @json(\App\Models\LeaveRequest::latestOvertimeFilingDate('overtime', auth()->user())->toDateString()),
     };
     const lockedOvertimeLookbackDays = @json($overtimeLookbackDays ?? 7);
     const today = leaveDateBounds.today;
+    const tomorrow = leaveDateBounds.tomorrow;
     const endDateRequiredSpan = document.getElementById('end-date-required-span');
     const endDateHint = document.getElementById('end-date-hint');
     const overtimeDateHint = document.getElementById('overtime-date-hint');
@@ -673,6 +676,10 @@
         } else if (typeSelect.value === 'sick_leave') {
             endDateInput.removeAttribute('min');
             endDateInput.removeAttribute('max');
+        } else if (typeSelect.value === 'work_from_home') {
+            const wfhMin = startDate && startDate >= tomorrow ? startDate : tomorrow;
+            endDateInput.min = wfhMin;
+            endDateInput.removeAttribute('max');
         } else if (startDate) {
             endDateInput.min = startDate;
             endDateInput.removeAttribute('max');
@@ -835,10 +842,39 @@
                 endDateRequiredSpan.classList.remove('text-red-500');
                 endDateRequiredSpan.textContent = '(Optional)';
             }
+        } else if (typeSelect.value === 'work_from_home') {
+            applyLockedOvertimeDateStyles(false);
+            if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
+            // Employees: tomorrow or later (at least 24 hours ahead).
+            if (startDateInput) {
+                startDateInput.setAttribute('min', tomorrow);
+                startDateInput.removeAttribute('max');
+                if (startDateInput.value && startDateInput.value < tomorrow) {
+                    startDateInput.value = tomorrow;
+                }
+            }
+            if (endDateInput) {
+                endDateInput.removeAttribute('max');
+                endDateInput.required = false;
+                endDateInput.disabled = false;
+                if (endDateInput.value && endDateInput.value < (startDateInput?.value || tomorrow)) {
+                    endDateInput.value = startDateInput?.value || tomorrow;
+                }
+            }
+            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
+            if (endDateHint) endDateHint.classList.remove('hidden');
+            if (endDateRequiredSpan) {
+                endDateRequiredSpan.classList.add('text-gray-400');
+                endDateRequiredSpan.classList.remove('text-red-500');
+                endDateRequiredSpan.textContent = '(Optional)';
+            }
         } else {
             applyLockedOvertimeDateStyles(false);
             if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
-            if (startDateInput) startDateInput.removeAttribute('max');
+            if (startDateInput) {
+                startDateInput.setAttribute('min', today);
+                startDateInput.removeAttribute('max');
+            }
             if (endDateInput) {
                 endDateInput.removeAttribute('max');
                 endDateInput.required = false;

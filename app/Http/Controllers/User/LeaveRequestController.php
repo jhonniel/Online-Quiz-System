@@ -290,6 +290,9 @@ class LeaveRequestController extends Controller
             // dates are system-filled; no future/past constraints needed
         } elseif ($isParentalLeave) {
             // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
+        } elseif ($typeInput === 'work_from_home') {
+            // Employees must file WFH at least 24 hours ahead (tomorrow or later). Admins can file any date.
+            $startDateRules[] = 'after:today';
         } elseif ($this->usesStructuredHoursRequestFormat((string) $typeInput, $user)) {
             $lookbackDays = $this->overtimeLookbackDaysForRequest(
                 (string) $typeInput,
@@ -377,7 +380,9 @@ class LeaveRequestController extends Controller
                 'min:0.5',
                 'max:365',
             ],
-        ], $this->structuredHoursValidationMessages($hoursLabel));
+        ], array_merge($this->structuredHoursValidationMessages($hoursLabel), [
+            'start_date.after' => 'Work From Home must be filed at least 24 hours in advance. You cannot file for today. The earliest start date is tomorrow.',
+        ]));
 
         // Only employees can file travel; reject if someone bypasses the form
         if ($validated['type'] === 'travel' && $user->role !== 'employee') {
@@ -434,6 +439,13 @@ class LeaveRequestController extends Controller
         }
 
         if ($user->isStaffMember() && $validated['type'] === 'work_from_home') {
+            $wfhAdvanceError = WorkFromHomeQuota::validateEmployeeAdvanceNotice((string) $validated['start_date']);
+            if ($wfhAdvanceError !== null) {
+                return redirect()->back()
+                    ->withErrors(['start_date' => $wfhAdvanceError])
+                    ->withInput();
+            }
+
             // Days held by the employee's other pending WFH requests count against the month.
             $wfhQuotaError = WorkFromHomeQuota::validateEmployeeRequest(
                 (int) $user->id,
@@ -1147,6 +1159,9 @@ class LeaveRequestController extends Controller
             $endDateRules = ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$latestOvertimeDate];
         } elseif (\App\Support\ParentalLeave::isType($typeInput)) {
             // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
+        } elseif ($typeInput === 'work_from_home') {
+            // Employees must file WFH at least 24 hours ahead (tomorrow or later). Admins can file any date.
+            $startDateRules[] = 'after:today';
         } elseif (! ($typeInput === 'overtime' || $typeInput === 'sick_leave' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
             $startDateRules[] = 'after_or_equal:today';
         }
@@ -1219,7 +1234,9 @@ class LeaveRequestController extends Controller
             'wfh_tasks' => ['required_if:type,work_from_home', 'nullable', 'string', 'max:2000', new ClickUpTasksUrlsOnly],
             'offset_hours' => 'nullable|regex:/^\\d{2}:\\d{2}$/',
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
-        ], $this->structuredHoursValidationMessages($hoursLabel));
+        ], array_merge($this->structuredHoursValidationMessages($hoursLabel), [
+            'start_date.after' => 'Work From Home must be filed at least 24 hours in advance. You cannot file for today. The earliest start date is tomorrow.',
+        ]));
 
         if ($validated['type'] === 'travel' && $user->role !== 'employee') {
             return redirect()->back()
@@ -1273,6 +1290,13 @@ class LeaveRequestController extends Controller
         }
 
         if ($user->isStaffMember() && $validated['type'] === 'work_from_home') {
+            $wfhAdvanceError = WorkFromHomeQuota::validateEmployeeAdvanceNotice((string) $validated['start_date']);
+            if ($wfhAdvanceError !== null) {
+                return redirect()->back()
+                    ->withErrors(['start_date' => $wfhAdvanceError])
+                    ->withInput();
+            }
+
             // Other pending WFH requests hold their days; this request's own hold is excluded.
             $wfhQuotaError = WorkFromHomeQuota::validateEmployeeRequest(
                 (int) $user->id,

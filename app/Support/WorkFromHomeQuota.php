@@ -166,6 +166,31 @@ final class WorkFromHomeQuota
     }
 
     /**
+     * Earliest WFH start date an employee may file (tomorrow — at least 24 hours ahead).
+     * Admins filing on behalf of an employee are not subject to this rule.
+     */
+    public static function earliestEmployeeStartDate(?Carbon $asOf = null): Carbon
+    {
+        return ($asOf ?? Carbon::now('Asia/Manila'))->copy()->startOfDay()->addDay();
+    }
+
+    /**
+     * Employee WFH must be filed more than 24 hours ahead (no same-day / today filing).
+     */
+    public static function validateEmployeeAdvanceNotice(string $startDate, ?Carbon $asOf = null): ?string
+    {
+        $start = Carbon::parse($startDate, 'Asia/Manila')->startOfDay();
+        $earliest = self::earliestEmployeeStartDate($asOf);
+
+        if ($start->lt($earliest)) {
+            return 'Work From Home must be filed at least 24 hours in advance. '
+                .'You cannot file for today. The earliest start date is '.$earliest->toDateString().'.';
+        }
+
+        return null;
+    }
+
+    /**
      * Validate an employee-filed WFH request (admins are not subject to this limit).
      *
      * With $holdPending, days held by the employee's other pending WFH requests also count
