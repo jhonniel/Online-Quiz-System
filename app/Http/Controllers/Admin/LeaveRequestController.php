@@ -1395,6 +1395,7 @@ class LeaveRequestController extends Controller
                     $q->where('department_id', $departmentId);
                 }
             })
+            ->coveringCalendarDays() // Convert to Cash has no leave dates: not shown on the calendar
             ->where(function ($outer) use ($startOfCalendar, $endOfCalendar) {
                 $outer->where(function ($q) use ($startOfCalendar, $endOfCalendar) {
                     // Requests with a start and end date that overlap the calendar window
@@ -1435,7 +1436,7 @@ class LeaveRequestController extends Controller
             $dayPeriod = CarbonPeriod::create($rangeStart, $rangeEnd);
             foreach ($dayPeriod as $day) {
                 $key = $day->toDateString();
-                if (! isset($days[$key])) {
+                if (! isset($days[$key]) || ! \App\Support\ParentalLeave::countsDate($requestItem->type, $day)) {
                     continue;
                 }
 
@@ -2850,6 +2851,11 @@ class LeaveRequestController extends Controller
             return;
         }
 
+        // Convert to Cash only deducts Leave Credits (tracked via approved request days). No DTR time.
+        if (! LeaveRequest::typeCoversCalendarDays($leaveRequest->type)) {
+            return;
+        }
+
         // Maternity / Paternity Leave are paid leaves: credited to the DTR like Vacation / Sick Leave.
         if (in_array($leaveRequest->type, ['leave', 'vacation_leave', 'sick_leave', 'maternity_leave', 'paternity_leave'], true)) {
             $this->applyLeaveTimeToDtr($leaveRequest);
@@ -3575,6 +3581,11 @@ class LeaveRequestController extends Controller
         }
 
         foreach (CarbonPeriod::create($start, $end) as $date) {
+            // Paternity Leave: weekends inside the range are not leave days (no DTR credit).
+            if (! \App\Support\ParentalLeave::countsDate($leaveRequest->type, $date)) {
+                continue;
+            }
+
             yield $date;
         }
     }

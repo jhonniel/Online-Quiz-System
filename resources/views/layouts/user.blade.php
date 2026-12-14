@@ -218,7 +218,7 @@
     >
         <!-- Sidebar -->
         <div class="hidden lg:flex lg:flex-shrink-0">
-            <div class="flex flex-col transition-all duration-300 bg-gray-900" :class="sidebarCollapsed ? 'w-16' : 'w-64'" data-user-sidebar>
+            <div class="flex flex-col min-h-0 transition-all duration-300 bg-gray-900" :class="sidebarCollapsed ? 'w-16 user-sidebar--collapsed' : 'w-64'" data-user-sidebar>
                 <!-- Sidebar Header -->
                 <div class="flex items-center h-16 flex-shrink-0 px-4 bg-indigo-600 min-w-0" data-sidebar-brand-root>
                     <div class="flex items-center min-w-0 flex-1 gap-2 overflow-hidden" :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -238,9 +238,9 @@
                     </div>
                 </div>
 
-                <!-- Navigation -->
-                <div class="flex-1 flex flex-col overflow-y-auto bg-gray-900 user-sidebar">
-                    <nav class="flex-1 px-2 py-4 space-y-1">
+                <!-- Navigation: only the nav scrolls, the profile block below stays pinned -->
+                <div class="flex-1 min-h-0 flex flex-col bg-gray-900 user-sidebar">
+                    <nav class="user-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
                         @include('components.nav.partial-admin-sidebar')
 
 
@@ -248,57 +248,8 @@
 
                     </nav>
 
-                    <!-- User Profile Section -->
-                    <div class="flex-shrink-0 flex border-t border-gray-700 p-4">
-                        <div class="flex items-center w-full" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <a href="{{ url('/profile') }}" class="flex items-center flex-1 hover:bg-gray-700 rounded-md p-1 transition-colors duration-200" :class="sidebarCollapsed ? 'justify-center' : ''">
-                                <div class="flex-shrink-0">
-                                    <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                         alt="{{ auth()->user()->name }}"
-                                         class="h-10 w-10 rounded-full object-cover bg-indigo-100">
-                                </div>
-                                <div class="flex-1 transition-opacity duration-300" :class="sidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100 ml-3'">
-                                    <p class="text-sm font-medium text-white"><x-user-name :user="auth()->user()" :size="16" class="text-white" /></p>
-                                    <p class="text-xs text-gray-300">{{ auth()->user()->getRankText() }}</p>
-                                </div>
-                            </a>
-                            <div class="relative transition-opacity duration-300" :class="sidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100 ml-3'" x-data="{ open: false }">
-                                <button @click="open = !open" class="text-gray-400 hover:text-white focus:outline-none" :title="sidebarCollapsed ? 'Menu' : ''">
-                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
-                                    </svg>
-                                </button>
-                                <div x-show="open"
-                                     @click.away="open = false"
-                                     x-transition:enter="transition ease-out duration-100"
-                                     x-transition:enter-start="transform opacity-0 scale-95"
-                                     x-transition:enter-end="transform opacity-100 scale-100"
-                                     x-transition:leave="transition ease-in duration-75"
-                                     x-transition:leave-start="transform opacity-100 scale-100"
-                                     x-transition:leave-end="transform opacity-0 scale-95"
-                                     class="absolute right-0 bottom-0 mb-12 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
-                                    <a href="{{ url('/profile/edit') }}"
-                                       class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                        Edit Profile
-                                    </a>
-                                    <div class="border-t border-gray-100"></div>
-                                    <form method="POST" action="{{ url('/logout') }}">
-                                        @csrf
-                                        <button type="submit"
-                                                class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
-                                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                                            </svg>
-                                            Logout
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- User Profile Section (pinned) -->
+                    @include('components.nav.user-sidebar-profile', ['mobile' => false])
                 </div>
             </div>
         </div>
@@ -323,7 +274,7 @@
                  class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 user-sidebar" data-user-sidebar>
                 <div class="flex flex-col h-full bg-gray-900">
                     <!-- Mobile sidebar header -->
-                    <div class="flex items-center justify-between h-16 px-4 bg-indigo-600 min-w-0 gap-2" data-sidebar-brand-root>
+                    <div class="flex items-center justify-between h-16 flex-shrink-0 px-4 bg-indigo-600 min-w-0 gap-2" data-sidebar-brand-root>
                         <div class="flex items-center min-w-0 flex-1 gap-2 overflow-hidden">
                             @if($settings['system_logo'])
                                 <img src="{{ $settings['system_logo_url'] ?? '' }}"
@@ -345,8 +296,8 @@
                         </button>
                     </div>
 
-                    <!-- Mobile navigation -->
-                    <nav class="flex-1 px-2 py-4 space-y-1">
+                    <!-- Mobile navigation: only the nav scrolls, the profile block below stays pinned -->
+                    <nav class="user-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
                         @if(auth()->user()->usesHrDashboard())
                         <a href="{{ route('admin.hr-dashboard') }}"
                            @click="sidebarOpen = false"
@@ -658,56 +609,8 @@
 
                     </nav>
 
-                    <!-- Mobile user profile section -->
-                    <div class="flex-shrink-0 flex border-t border-gray-700 p-4">
-                        <div class="flex items-center w-full">
-                            <div class="flex-shrink-0">
-                                <img src="{{ auth()->user()->getProfilePictureUrl() }}"
-                                     alt="{{ auth()->user()->name }}"
-                                     class="h-10 w-10 rounded-full object-cover bg-indigo-100">
-                            </div>
-                            <div class="ml-3 flex-1">
-                                <p class="text-sm font-medium text-white"><x-user-name :user="auth()->user()" :size="16" class="text-white" /></p>
-                                <p class="text-xs text-gray-300">{{ auth()->user()->getRankText() }}</p>
-                            </div>
-                            <div class="ml-3 relative" x-data="{ open: false }">
-                                <button @click="open = !open" class="text-gray-400 hover:text-white focus:outline-none">
-                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
-                                    </svg>
-                                </button>
-                                <div x-show="open"
-                                     @click.away="open = false"
-                                     x-transition:enter="transition ease-out duration-100"
-                                     x-transition:enter-start="transform opacity-0 scale-95"
-                                     x-transition:enter-end="transform opacity-100 scale-100"
-                                     x-transition:leave="transition ease-in duration-75"
-                                     x-transition:leave-start="transform opacity-100 scale-100"
-                                     x-transition:leave-end="transform opacity-0 scale-95"
-                                     class="absolute right-0 bottom-0 mb-12 w-48 bg-white rounded-md shadow-lg py-1 z-50 border border-gray-200">
-                                    <a href="{{ url('/profile/edit') }}"
-                                       @click="sidebarOpen = false"
-                                       class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
-                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                        </svg>
-                                        Edit Profile
-                                    </a>
-                                    <div class="border-t border-gray-100"></div>
-                                    <form method="POST" action="{{ url('/logout') }}">
-                                        @csrf
-                                        <button type="submit"
-                                                class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center">
-                                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                                            </svg>
-                                            Logout
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Mobile user profile section (pinned) -->
+                    @include('components.nav.user-sidebar-profile', ['mobile' => true])
                 </div>
             </div>
         </div>

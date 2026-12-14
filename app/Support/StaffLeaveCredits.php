@@ -13,17 +13,52 @@ use App\Models\User;
  */
 final class StaffLeaveCredits
 {
+    /**
+     * Request types that are charged to the Leave Credits pool.
+     */
+    private const CHARGED_TYPES = ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'];
+
     public static function usedLeaveCredits(User $user, ?int $year = null): float
     {
         $year = $year ?? (int) now()->year;
 
         return (float) LeaveRequest::query()
             ->where('user_id', $user->id)
-            ->whereIn('type', ['leave', 'vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'])
+            ->whereIn('type', self::CHARGED_TYPES)
             ->where('status', 'approved')
             ->chargedToLeaveCreditYear($year)
             ->get()
             ->sum->days;
+    }
+
+    /**
+     * Leave Credits held by requests that are still pending (awaiting review or resubmission).
+     * Nothing is deducted until approval, but held credits cannot be used to file another request.
+     * The hold is released when the request is rejected or deleted.
+     */
+    public static function pendingLeaveCredits(User $user, ?int $year = null, ?int $excludeLeaveRequestId = null): float
+    {
+        $year = $year ?? (int) now()->year;
+
+        $query = LeaveRequest::query()
+            ->where('user_id', $user->id)
+            ->whereIn('type', self::CHARGED_TYPES)
+            ->where('status', 'pending')
+            ->chargedToLeaveCreditYear($year);
+
+        if ($excludeLeaveRequestId !== null) {
+            $query->where('id', '!=', $excludeLeaveRequestId);
+        }
+
+        return (float) $query->get()->sum->days;
+    }
+
+    /**
+     * Balance still open for filing once pending requests have taken their share (never below zero).
+     */
+    public static function availableAfterHold(float $remaining, float $pending): float
+    {
+        return max($remaining - max($pending, 0.0), 0.0);
     }
 
     public static function effectiveAllowance(User $user, ?int $year = null): float
@@ -70,19 +105,27 @@ final class StaffLeaveCredits
     }
 
     /**
-     * @return array{year: int, allowance: float, used: float, remaining: float}
+     * `remaining` is the balance after approved requests; `pending` is what pending requests hold;
+     * `available` is what can still be filed (remaining minus pending). Pass the id of a request
+     * being revised so its own hold is not counted against it.
+     *
+     * @return array{year: int, allowance: float, used: float, remaining: float, pending: float, available: float}
      */
-    public static function summaryForUser(User $user, ?int $year = null): array
+    public static function summaryForUser(User $user, ?int $year = null, ?int $excludeLeaveRequestId = null): array
     {
         $year = $year ?? (int) now()->year;
         $allowance = self::effectiveAllowance($user, $year);
         $used = self::usedLeaveCredits($user, $year);
+        $remaining = max($allowance - $used, 0.0);
+        $pending = self::pendingLeaveCredits($user, $year, $excludeLeaveRequestId);
 
         return [
             'year' => $year,
             'allowance' => $allowance,
             'used' => $used,
-            'remaining' => max($allowance - $used, 0.0),
+            'remaining' => $remaining,
+            'pending' => $pending,
+            'available' => self::availableAfterHold($remaining, $pending),
         ];
     }
 }

@@ -1,6 +1,6 @@
 {{-- Default user nav items (role-based) --}}
 <div class="space-y-1">
-                        <p class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">User Features</p>
+                        <p class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400" :class="sidebarCollapsed ? 'hidden' : ''">User Features</p>
                         <!-- Dashboard -->
                         <a href="{{ url('/dashboard') }}"
                            class="group flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors duration-200 {{ request()->routeIs('user.dashboard') ? 'bg-indigo-700 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white' }}"
@@ -249,16 +249,16 @@
                              class="space-y-1">
                             <button @click="open = !open"
                                     type="button"
-                                    class="w-full flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-colors duration-200 text-gray-300 hover:bg-gray-700 hover:text-white"
-                                    :class="sidebarCollapsed ? 'justify-center' : ''"
+                                    class="w-full flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors duration-200 text-gray-300 hover:bg-gray-700 hover:text-white"
+                                    :class="sidebarCollapsed ? 'justify-center' : 'justify-between'"
                                     :title="sidebarCollapsed ? 'Documents' : ''">
                                 <span class="flex items-center" :class="sidebarCollapsed ? '' : ''">
-                                    <svg class="h-5 w-5" :class="sidebarCollapsed ? '' : 'mr-3'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="h-5 w-5 flex-shrink-0" :class="sidebarCollapsed ? '' : 'mr-3'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                     </svg>
                                     <span class="transition-opacity duration-300" :class="sidebarCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'">Documents</span>
                                 </span>
-                                <svg class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': open, 'opacity-0 w-0 overflow-hidden': sidebarCollapsed }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="h-4 w-4 transition-transform duration-200" :class="{ 'rotate-180': open, 'hidden': sidebarCollapsed }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                                 </svg>
                             </button>

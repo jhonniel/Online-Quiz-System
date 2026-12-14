@@ -43,6 +43,16 @@ class LeaveCreditYearTest extends TestCase
         $this->assertSame(2027, $request->leaveCreditYear());
     }
 
+    public function test_pending_requests_reduce_the_leave_credits_available_to_file(): void
+    {
+        $this->assertSame(2.0, \App\Support\StaffLeaveCredits::availableAfterHold(5.0, 3.0));
+        $this->assertSame(5.0, \App\Support\StaffLeaveCredits::availableAfterHold(5.0, 0.0));
+        $this->assertSame(0.5, \App\Support\StaffLeaveCredits::availableAfterHold(3.0, 2.5));
+        // Never below zero, e.g. requests filed before pending requests started holding credits.
+        $this->assertSame(0.0, \App\Support\StaffLeaveCredits::availableAfterHold(2.0, 5.0));
+        $this->assertSame(0.0, \App\Support\StaffLeaveCredits::availableAfterHold(0.0, 1.0));
+    }
+
     private function makeRequest(?string $filedAt, string $startDate): LeaveRequest
     {
         // Raw Carbon values so no database connection is needed to format dates.

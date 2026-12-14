@@ -192,6 +192,7 @@ class DtrController extends Controller
                 ->whereIn('user_id', $employeeIds)
                 ->where('status', 'approved')
                 ->where('type', '!=', 'overtime') // Exclude overtime type
+                ->coveringCalendarDays() // Convert to Cash has no leave dates: never placed on the DTR
                 ->whereDate('start_date', '<=', $dateTo->toDateString())
                 ->where(function ($q) use ($dateFrom) {
                     $q->whereNull('end_date')
@@ -221,6 +222,10 @@ class DtrController extends Controller
 
                 foreach ($period as $day) {
                     if ($day->lt($dateFrom) || $day->gt($dateTo)) {
+                        continue;
+                    }
+                    // Paternity Leave: weekends inside the range are not leave days.
+                    if (! \App\Support\ParentalLeave::countsDate($leave->type, $day)) {
                         continue;
                     }
 
@@ -590,6 +595,7 @@ class DtrController extends Controller
             $earliestLeaveDate = LeaveRequest::whereIn('user_id', $employeeIds)
                 ->where('status', 'approved')
                 ->where('type', '!=', 'overtime')
+                ->coveringCalendarDays()
                 ->min('start_date');
 
             $earliestMonth = null;
@@ -1608,16 +1614,29 @@ class DtrController extends Controller
                         ->first();
 
                     if ($existingDtr) {
-                        DtrRecordHours::applyWorkedAndAdded($existingDtr, $workedHoursValue, 0);
+                        // CSV is the source of truth for Hubstaff hours on that day: replace worked/added
+                        // instead of adding onto whatever was already stored (leave offset_hours is kept).
+                        DtrRecordHours::setWorkedAndAdded(
+                            $existingDtr,
+                            $workedHoursValue,
+                            $addedTimeFromNoteValue
+                        );
 
-                        if ($finalRemarks !== '') {
-                            $existingRemarks = trim((string) ($existingDtr->remarks ?? ''));
-                            $existingDtr->remarks = $existingRemarks !== ''
-                                ? $existingRemarks.' | '.$finalRemarks
-                                : $finalRemarks;
+                        // Keep approved-leave remark labels; replace the rest with this import's remarks
+                        // so re-imports do not stack "02:00 | …" and inflate Added Time.
+                        $leaveRemarkParts = [];
+                        foreach (preg_split('/\s*\|\s*/', (string) ($existingDtr->remarks ?? '')) ?: [] as $segment) {
+                            $segment = trim((string) $segment);
+                            if ($segment === '') {
+                                continue;
+                            }
+                            if (DtrApprovedLeaveRemark::stripApprovedLeaveLabels($segment) === '') {
+                                $leaveRemarkParts[] = $segment;
+                            }
                         }
-
-                        DtrAddedTimeFromRemarks::syncStoredAddedTimeFromRemarks($existingDtr);
+                        $existingDtr->remarks = implode(' | ', array_values(array_filter(
+                            array_merge($finalRemarks !== '' ? [$finalRemarks] : [], $leaveRemarkParts)
+                        )));
 
                         if ($activityPercentageValue !== null) {
                             $existingDtr->activity_percentage = $activityPercentageValue;
@@ -1626,8 +1645,6 @@ class DtrController extends Controller
                         if ($existingDtr->status !== 'travel') {
                             $existingDtr->status = $status;
                         }
-
-                        $existingDtr->overtime_hours = max((float) $existingDtr->total_hours - 8.0, 0);
 
                         $existingDtr->save();
                         $this->calculateAndStoreWeeklyDeficit($user->id, $dateObj);
@@ -3173,6 +3190,7 @@ class DtrController extends Controller
             $approvedLeaves = LeaveRequest::whereIn('user_id', $employeeIds)
                 ->where('status', 'approved')
                 ->where('type', '!=', 'overtime') // Exclude overtime type
+                ->coveringCalendarDays() // Convert to Cash has no leave dates: no leave hours on the DTR
                 ->whereDate('start_date', '<=', $dateTo)
                 ->where(function ($q) use ($dateFrom) {
                     $q->whereNull('end_date')
@@ -3186,6 +3204,9 @@ class DtrController extends Controller
                 $period = new \Carbon\CarbonPeriod($start, $end);
                 foreach ($period as $day) {
                     if ($excludeWeekends && $day->isWeekend()) {
+                        continue;
+                    }
+                    if (! \App\Support\ParentalLeave::countsDate($leave->type, $day)) {
                         continue;
                     }
                     $dateKey = $day->format('Y-m-d');
@@ -3202,6 +3223,7 @@ class DtrController extends Controller
             $approvedLeaves = LeaveRequest::whereIn('user_id', $employeeIds)
                 ->where('status', 'approved')
                 ->where('type', '!=', 'overtime')
+                ->coveringCalendarDays()
                 ->get();
 
             foreach ($approvedLeaves as $leave) {
@@ -3210,6 +3232,9 @@ class DtrController extends Controller
                 $period = new \Carbon\CarbonPeriod($start, $end);
                 foreach ($period as $day) {
                     if ($excludeWeekends && $day->isWeekend()) {
+                        continue;
+                    }
+                    if (! \App\Support\ParentalLeave::countsDate($leave->type, $day)) {
                         continue;
                     }
                     $dateKey = $day->format('Y-m-d');

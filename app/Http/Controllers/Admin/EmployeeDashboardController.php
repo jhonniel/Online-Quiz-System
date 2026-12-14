@@ -168,7 +168,8 @@ class EmployeeDashboardController extends Controller
 
         $leaveDaysQuery = LeaveRequest::query()
             ->whereIn('user_id', $employeeIds)
-            ->where('status', 'approved');
+            ->where('status', 'approved')
+            ->coveringCalendarDays(); // Convert to Cash has no leave dates: not counted as leave days
         if ($rangeEnd !== null) {
             $leaveDaysQuery->whereDate('start_date', '<=', $rangeEnd->toDateString());
         }
@@ -419,6 +420,11 @@ class EmployeeDashboardController extends Controller
      */
     private function leaveRequestDatesWithin(LeaveRequest $leaveRequest, ?Carbon $rangeStart, ?Carbon $rangeEnd): array
     {
+        // Convert to Cash has no leave dates (credits only).
+        if (! LeaveRequest::typeCoversCalendarDays($leaveRequest->type)) {
+            return [];
+        }
+
         $start = Carbon::parse($leaveRequest->start_date)->startOfDay();
         $end = $leaveRequest->end_date ? Carbon::parse($leaveRequest->end_date)->startOfDay() : $start->copy();
         if ($end->lt($start)) {

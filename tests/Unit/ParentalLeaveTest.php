@@ -40,13 +40,90 @@ class ParentalLeaveTest extends TestCase
         $this->assertSame('Maternity Leave is limited to 105 days. You cannot request 106 days.', $error);
     }
 
-    public function test_paternity_leave_allows_up_to_7_days(): void
+    public function test_paternity_leave_allows_up_to_7_working_days(): void
     {
+        // 2026-12-07 is a Monday.
         $this->assertNull(ParentalLeave::maxDaysError(ParentalLeave::PATERNITY, '2026-12-07'));
         $this->assertNull(ParentalLeave::maxDaysError(ParentalLeave::PATERNITY, '2026-12-07', '2026-12-13'));
+        // Mon Dec 7 to Tue Dec 15 spans 9 calendar days but only 7 working days.
+        $this->assertNull(ParentalLeave::maxDaysError(ParentalLeave::PATERNITY, '2026-12-07', '2026-12-15'));
 
-        $error = ParentalLeave::maxDaysError(ParentalLeave::PATERNITY, '2026-12-07', '2026-12-14');
-        $this->assertSame('Paternity Leave is limited to 7 days. You cannot request 8 days.', $error);
+        $error = ParentalLeave::maxDaysError(ParentalLeave::PATERNITY, '2026-12-07', '2026-12-16');
+        $this->assertSame(
+            'Paternity Leave is limited to 7 working days (Monday to Friday). You cannot request 8 working days.',
+            $error
+        );
+    }
+
+    public function test_paternity_leave_days_skip_weekends(): void
+    {
+        $this->assertTrue(ParentalLeave::countsWeekdaysOnly(ParentalLeave::PATERNITY));
+        $this->assertFalse(ParentalLeave::countsWeekdaysOnly(ParentalLeave::MATERNITY));
+        $this->assertFalse(ParentalLeave::countsWeekdaysOnly('vacation_leave'));
+
+        $this->assertSame(7, ParentalLeave::requestedDays('2026-12-07', '2026-12-15', ParentalLeave::PATERNITY));
+        $this->assertSame(9, ParentalLeave::requestedDays('2026-12-07', '2026-12-15', ParentalLeave::MATERNITY));
+        $this->assertSame(9, ParentalLeave::requestedDays('2026-12-07', '2026-12-15'));
+        // Friday to Monday: 2 working days.
+        $this->assertSame(2, ParentalLeave::requestedDays('2026-12-11', '2026-12-14', ParentalLeave::PATERNITY));
+        // Saturday and Sunday only: no working day.
+        $this->assertSame(0, ParentalLeave::requestedDays('2026-12-12', '2026-12-13', ParentalLeave::PATERNITY));
+        // 15 full weeks.
+        $this->assertSame(75, ParentalLeave::requestedDays('2026-12-07', '2027-03-21', ParentalLeave::PATERNITY));
+
+        $saturday = new \DateTimeImmutable('2026-12-12');
+        $monday = new \DateTimeImmutable('2026-12-14');
+        $this->assertFalse(ParentalLeave::countsDate(ParentalLeave::PATERNITY, $saturday));
+        $this->assertTrue(ParentalLeave::countsDate(ParentalLeave::PATERNITY, $monday));
+        $this->assertTrue(ParentalLeave::countsDate(ParentalLeave::MATERNITY, $saturday));
+        $this->assertTrue(ParentalLeave::countsDate('vacation_leave', $saturday));
+        $this->assertTrue(ParentalLeave::countsDate(null, $saturday));
+    }
+
+    public function test_maternity_leave_end_date_is_105_days_from_the_start_date(): void
+    {
+        $this->assertTrue(ParentalLeave::hasFixedDuration(ParentalLeave::MATERNITY));
+
+        $end = ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, '2026-12-07');
+        $this->assertSame('2027-03-21', $end);
+        $this->assertSame(105, ParentalLeave::requestedDays('2026-12-07', $end));
+
+        // Leap year: Feb 29 is counted.
+        $this->assertSame('2028-04-14', ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, '2028-01-01'));
+    }
+
+    public function test_paternity_leave_end_date_is_the_7th_working_day_from_the_start_date(): void
+    {
+        $this->assertTrue(ParentalLeave::hasFixedDuration(ParentalLeave::PATERNITY));
+
+        // Monday start: Mon-Fri, then Mon and Tue of the following week.
+        $end = ParentalLeave::fixedEndDate(ParentalLeave::PATERNITY, '2026-12-07');
+        $this->assertSame('2026-12-15', $end);
+        $this->assertSame(7, ParentalLeave::requestedDays('2026-12-07', $end, ParentalLeave::PATERNITY));
+
+        // Friday start: the weekend right after day 1 is skipped.
+        $this->assertSame('2026-12-21', ParentalLeave::fixedEndDate(ParentalLeave::PATERNITY, '2026-12-11'));
+        // Weekend start: counting begins on the following Monday.
+        $this->assertSame('2026-12-22', ParentalLeave::fixedEndDate(ParentalLeave::PATERNITY, '2026-12-12'));
+        $this->assertSame('2026-12-22', ParentalLeave::fixedEndDate(ParentalLeave::PATERNITY, '2026-12-13'));
+        // Crosses into the next year.
+        $this->assertSame('2027-01-06', ParentalLeave::fixedEndDate(ParentalLeave::PATERNITY, '2026-12-29'));
+    }
+
+    public function test_other_leave_types_have_no_derived_end_date(): void
+    {
+        $this->assertFalse(ParentalLeave::hasFixedDuration('vacation_leave'));
+        $this->assertFalse(ParentalLeave::hasFixedDuration(null));
+        $this->assertNull(ParentalLeave::fixedEndDate('vacation_leave', '2026-12-07'));
+        $this->assertNull(ParentalLeave::fixedEndDate(null, '2026-12-07'));
+    }
+
+    public function test_derived_end_date_needs_a_valid_start_date(): void
+    {
+        $this->assertNull(ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, null));
+        $this->assertNull(ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, ''));
+        $this->assertNull(ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, 'not-a-date'));
+        $this->assertNull(ParentalLeave::fixedEndDate(ParentalLeave::MATERNITY, ['2026-12-07']));
     }
 
     public function test_other_leave_types_have_no_day_limit_error(): void
@@ -91,6 +168,10 @@ class ParentalLeaveTest extends TestCase
         $this->assertSame(105, $rules['maternity_leave']['maxDays']);
         $this->assertSame(7, $rules['paternity_leave']['maxDays']);
         $this->assertSame('Maternity Leave', $rules['maternity_leave']['label']);
+        $this->assertTrue($rules['maternity_leave']['autoEndDate']);
+        $this->assertTrue($rules['paternity_leave']['autoEndDate']);
+        $this->assertFalse($rules['maternity_leave']['weekdaysOnly']);
+        $this->assertTrue($rules['paternity_leave']['weekdaysOnly']);
     }
 
     private function makeUser(string $role, ?string $gender): User

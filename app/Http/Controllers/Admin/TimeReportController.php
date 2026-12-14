@@ -95,6 +95,7 @@ class TimeReportController extends Controller
             // Preload approved leave requests overlapping the filter window for this employee
             $leaveRequests = LeaveRequest::where('user_id', $employee->id)
                 ->where('status', 'approved')
+                ->coveringCalendarDays() // Convert to Cash has no leave dates: not a leave day
                 ->whereDate('start_date', '<=', $weekEndDate->toDateString())
                 ->where(function ($q) use ($weekStartDate) {
                     $q->whereNull('end_date')
@@ -107,6 +108,10 @@ class TimeReportController extends Controller
                 $end = $lr->end_date ? Carbon::parse($lr->end_date) : $start->copy();
                 $period = new CarbonPeriod($start, $end);
                 foreach ($period as $day) {
+                    // Paternity Leave: weekends inside the range are not leave days.
+                    if (! \App\Support\ParentalLeave::countsDate($lr->type, $day)) {
+                        continue;
+                    }
                     $leaveDayMap[$day->format('Y-m-d')] = $lr;
                 }
             }

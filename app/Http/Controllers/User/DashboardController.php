@@ -305,7 +305,9 @@ class DashboardController extends Controller
             $leaveCreditSummary = \App\Support\StaffLeaveCredits::summaryForUser($user, (int) $currentYear);
             $leaveAllowance = (float) $leaveCreditSummary['allowance'];
             $usedLeaveCredits = (float) $leaveCreditSummary['used'];
-            $leaveCreditsRemaining = (float) $leaveCreditSummary['remaining'];
+            // Pending requests hold their days, so show what is still available to file.
+            $leaveCreditsRemaining = (float) $leaveCreditSummary['available'];
+            $leaveCreditsPending = (float) $leaveCreditSummary['pending'];
 
             $today = Carbon::today();
             $overtimeEarnedMinutes = 0;
@@ -328,7 +330,9 @@ class DashboardController extends Controller
                 ->where('status', 'approved')
                 ->get()
                 ->sum('offset_hours_needed');
-            $overtimeBalanceMinutes = $overtimeEarnedMinutes - (int) round($offsetDeductHours * 60);
+            // Pending Offset requests hold their hours until they are approved, rejected or deleted.
+            $overtimePendingMinutes = (int) round(LeaveRequest::pendingOffsetHoursForUser((int) $user->id) * 60);
+            $overtimeBalanceMinutes = $overtimeEarnedMinutes - (int) round($offsetDeductHours * 60) - $overtimePendingMinutes;
             $otSign = $overtimeBalanceMinutes < 0 ? '-' : '';
             $otAbs = abs($overtimeBalanceMinutes);
             $otH = intdiv($otAbs, 60);
@@ -344,8 +348,12 @@ class DashboardController extends Controller
                 'leave_credits_allowance' => round($leaveAllowance, 2),
                 'leave_credits_used' => round($usedLeaveCredits, 2),
                 'leave_credits_remaining' => round($leaveCreditsRemaining, 2),
+                'leave_credits_pending' => round($leaveCreditsPending, 2),
                 'overtime_balance_minutes' => (int) $overtimeBalanceMinutes,
                 'overtime_balance_formatted' => $otSign.sprintf('%02d:%02d', $otH, $otM),
+                'overtime_pending_formatted' => $overtimePendingMinutes > 0
+                    ? sprintf('%02d:%02d', intdiv($overtimePendingMinutes, 60), $overtimePendingMinutes % 60)
+                    : null,
             ];
 
             $employeeResubmissionRequests = LeaveRequest::query()

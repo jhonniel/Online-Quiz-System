@@ -21,6 +21,8 @@ final class WorkFromHomeQuota
      *     allowance: int,
      *     used: float,
      *     remaining: float,
+     *     pending: float,
+     *     available: float,
      *     carryover_debt: float,
      *     month_label: string,
      *     year: int,
@@ -37,12 +39,18 @@ final class WorkFromHomeQuota
         $approvedDeductions = self::approvedDeductionsForMonth($userId, $year, $month, $excludeLeaveRequestId);
         $used = array_sum(array_column($approvedDeductions, 'days_in_month'));
         $carryoverDebt = self::carryoverDebtForMonth($userId, $year, $month, $excludeLeaveRequestId);
+        $remaining = max($allowance - $used - $carryoverDebt, 0);
+        $pending = self::pendingDaysInMonth($userId, $year, $month, $excludeLeaveRequestId);
 
         return [
             'allowance' => $allowance,
             'used' => $used,
             'carryover_debt' => $carryoverDebt,
-            'remaining' => max($allowance - $used - $carryoverDebt, 0),
+            // After approved requests only (what admins review against).
+            'remaining' => $remaining,
+            // Days held by pending requests, and what the employee can still file for the month.
+            'pending' => $pending,
+            'available' => max($remaining - $pending, 0),
             'month_label' => $reference->format('F Y'),
             'year' => $year,
             'month' => $month,
@@ -82,13 +90,39 @@ final class WorkFromHomeQuota
     }
 
     /**
-     * WFH days already approved in a calendar month (pending requests do not reduce balance).
+     * WFH days already approved in a calendar month. Pending requests are not deducted here;
+     * they only hold days for filing (see pendingDaysInMonth).
      */
     public static function usedDaysInMonth(int $userId, int $year, int $month, ?int $excludeLeaveRequestId = null): float
     {
         $total = 0.0;
 
         foreach (self::approvedRequestsOverlappingMonth($userId, $year, $month, $excludeLeaveRequestId) as $request) {
+            $total += self::daysOfRequestInMonth($request, $year, $month);
+        }
+
+        return $total;
+    }
+
+    /**
+     * WFH days in a calendar month held by requests that are still pending (awaiting review or
+     * resubmission). Held days cannot be used to file another request; the hold is released when
+     * the request is rejected or deleted.
+     */
+    public static function pendingDaysInMonth(int $userId, int $year, int $month, ?int $excludeLeaveRequestId = null): float
+    {
+        $query = LeaveRequest::query()
+            ->where('user_id', $userId)
+            ->where('type', 'work_from_home')
+            ->where('status', 'pending');
+
+        if ($excludeLeaveRequestId !== null) {
+            $query->where('id', '!=', $excludeLeaveRequestId);
+        }
+
+        $total = 0.0;
+
+        foreach ($query->get() as $request) {
             $total += self::daysOfRequestInMonth($request, $year, $month);
         }
 
@@ -133,12 +167,16 @@ final class WorkFromHomeQuota
 
     /**
      * Validate an employee-filed WFH request (admins are not subject to this limit).
+     *
+     * With $holdPending, days held by the employee's other pending WFH requests also count
+     * against the month (used when filing; approval only checks approved days).
      */
     public static function validateEmployeeRequest(
         int $userId,
         string $startDate,
         ?string $endDate = null,
-        ?int $excludeLeaveRequestId = null
+        ?int $excludeLeaveRequestId = null,
+        bool $holdPending = false
     ): ?string {
         $start = Carbon::parse($startDate, 'Asia/Manila')->startOfDay();
         $end = Carbon::parse($endDate ?? $startDate, 'Asia/Manila')->startOfDay();
@@ -154,18 +192,27 @@ final class WorkFromHomeQuota
             [$year, $month] = array_map('intval', explode('-', $monthKey));
             $used = self::usedDaysInMonth($userId, $year, $month, $excludeLeaveRequestId);
             $carryoverDebt = self::carryoverDebtForMonth($userId, $year, $month, $excludeLeaveRequestId);
-            $remaining = max($allowance - $used - $carryoverDebt, 0);
+            $pending = $holdPending
+                ? self::pendingDaysInMonth($userId, $year, $month, $excludeLeaveRequestId)
+                : 0.0;
+            $remaining = max($allowance - $used - $carryoverDebt - $pending, 0);
 
             if ($daysNeeded > $remaining) {
                 $monthLabel = Carbon::create($year, $month, 1)->format('F Y');
+                $pendingNote = $pending > 0
+                    ? " {$pending} day(s) are on hold for your pending Work From Home request(s)."
+                    : '';
 
                 if ($remaining <= 0) {
                     $carryoverNote = $carryoverDebt > 0
                         ? ' This includes '.$carryoverDebt.' day(s) carried over from admin-filed Work From Home in the previous month.'
                         : '';
+                    $usedNote = $pending > 0
+                        ? "Your {$allowance} day(s) for that month are already used or on hold ({$pending} day(s) held by your pending Work From Home request(s))."
+                        : "You have already used your {$allowance} approved day(s) for that month.";
 
                     return 'No balance: You do not have any Work From Home balance remaining for '.$monthLabel.'. '
-                        ."You have already used your {$allowance} approved day(s) for that month."
+                        .$usedNote
                         .$carryoverNote
                         .' Contact an administrator if you need additional WFH days.';
                 }
@@ -174,7 +221,8 @@ final class WorkFromHomeQuota
 
                 return "Work From Home is limited to {$allowance} days per month. "
                     ."For {$monthLabel} you have {$remaining} {$remainingLabel} remaining, but this request needs {$daysNeeded} "
-                    .($daysNeeded == 1 ? 'day' : 'days').'.';
+                    .($daysNeeded == 1 ? 'day' : 'days').'.'
+                    .$pendingNote;
             }
         }
 

@@ -139,6 +139,7 @@ final class DtrApprovedLeaveRemark
             ->where('status', 'approved')
             ->where('type', '!=', 'overtime')
             ->where('type', '!=', 'travel')
+            ->coveringCalendarDays()
             ->whereDate('start_date', '<=', $dateTo->toDateString())
             ->where(function ($q) use ($dateFrom) {
                 $q->whereNull('end_date')
@@ -155,6 +156,9 @@ final class DtrApprovedLeaveRemark
                     continue;
                 }
                 if ($excludeWeekends && $day->isWeekend()) {
+                    continue;
+                }
+                if (! ParentalLeave::countsDate($leave->type, $day)) {
                     continue;
                 }
                 self::assignLatestLeaveRequestForDate($map, $userId, $day->format('Y-m-d'), $leave);
@@ -195,6 +199,11 @@ final class DtrApprovedLeaveRemark
         }
 
         if ($leaveRequest->type === 'travel') {
+            return trim($base);
+        }
+
+        // Leave Credits Convert to Cash has no leave dates, so it never labels a DTR day.
+        if (! LeaveRequest::typeCoversCalendarDays($leaveRequest->type)) {
             return trim($base);
         }
 

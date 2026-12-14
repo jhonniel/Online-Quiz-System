@@ -6,7 +6,7 @@ use App\Models\User;
 use Carbon\Carbon;
 
 /**
- * Maternity Leave (105 days) and Paternity Leave (7 days) — employee filing rules.
+ * Maternity Leave (105 calendar days) and Paternity Leave (7 working days) — employee filing rules.
  *
  * Both are paid leaves that do not deduct from the Leave Credits pool. Each request is
  * capped at the allowed number of days and must include the required proof document(s).
@@ -49,6 +49,64 @@ final class ParentalLeave
             self::PATERNITY => self::PATERNITY_MAX_DAYS,
             default => null,
         };
+    }
+
+    /**
+     * Maternity Leave always runs for the full 105 days and Paternity Leave for the full 7 days,
+     * so the employee only files the start date and the end date is derived from it.
+     */
+    public static function hasFixedDuration(?string $type): bool
+    {
+        return self::isType($type);
+    }
+
+    /**
+     * Paternity Leave days are working days (Monday to Friday): Saturdays and Sundays inside the
+     * range are not leave days. Maternity Leave counts every calendar day.
+     */
+    public static function countsWeekdaysOnly(?string $type): bool
+    {
+        return $type === self::PATERNITY;
+    }
+
+    /**
+     * Whether the given date is a leave day for the type. Always true for types that count
+     * calendar days (including non-parental leave types).
+     */
+    public static function countsDate(?string $type, \DateTimeInterface $date): bool
+    {
+        return ! self::countsWeekdaysOnly($type) || (int) $date->format('N') < 6;
+    }
+
+    /**
+     * End date (Y-m-d) of a fixed-duration leave: the start date counts as day 1. For weekdays-only
+     * types the end date is the last counted working day (a weekend start date is skipped).
+     * Null when the type has no fixed duration or the start date is missing/invalid.
+     */
+    public static function fixedEndDate(?string $type, mixed $startDate): ?string
+    {
+        if (! self::hasFixedDuration($type) || ! is_string($startDate) || trim($startDate) === '') {
+            return null;
+        }
+
+        try {
+            $date = Carbon::parse($startDate)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $remaining = (int) self::maxDays($type);
+
+        if (! self::countsWeekdaysOnly($type)) {
+            return $date->addDays($remaining - 1)->toDateString();
+        }
+
+        while (true) {
+            if (self::countsDate($type, $date) && --$remaining === 0) {
+                return $date->toDateString();
+            }
+            $date->addDay();
+        }
     }
 
     /**
@@ -111,9 +169,10 @@ final class ParentalLeave
     }
 
     /**
-     * Inclusive calendar days between the start and end date.
+     * Leave days between the start and end date (inclusive): calendar days, or only Monday to
+     * Friday when the given type counts weekdays only.
      */
-    public static function requestedDays(string $startDate, ?string $endDate = null): int
+    public static function requestedDays(string $startDate, ?string $endDate = null, ?string $type = null): int
     {
         $start = Carbon::parse($startDate)->startOfDay();
         $end = $endDate !== null && $endDate !== ''
@@ -124,7 +183,23 @@ final class ParentalLeave
             $end = $start->copy();
         }
 
-        return (int) $start->diffInDays($end) + 1;
+        $calendarDays = (int) $start->diffInDays($end) + 1;
+
+        if (! self::countsWeekdaysOnly($type)) {
+            return $calendarDays;
+        }
+
+        // Full weeks always hold 5 working days; only the remaining days need checking.
+        $days = intdiv($calendarDays, 7) * 5;
+        $date = $start->copy()->addDays(intdiv($calendarDays, 7) * 7);
+        for ($i = $calendarDays % 7; $i > 0; $i--) {
+            if (self::countsDate($type, $date)) {
+                $days++;
+            }
+            $date->addDay();
+        }
+
+        return $days;
     }
 
     /**
@@ -137,16 +212,20 @@ final class ParentalLeave
             return null;
         }
 
-        $requested = self::requestedDays($startDate, $endDate);
+        $requested = self::requestedDays($startDate, $endDate, $type);
         if ($requested <= $maxDays) {
             return null;
         }
 
+        $unit = self::countsWeekdaysOnly($type) ? 'working days (Monday to Friday)' : 'days';
+
         return sprintf(
-            '%s is limited to %d days. You cannot request %d days.',
+            '%s is limited to %d %s. You cannot request %d %s.',
             self::label($type),
             $maxDays,
-            $requested
+            $unit,
+            $requested,
+            self::countsWeekdaysOnly($type) ? 'working days' : 'days'
         );
     }
 
@@ -162,7 +241,7 @@ final class ParentalLeave
     /**
      * Rules consumed by the leave request forms (client-side hints only; the server re-validates).
      *
-     * @return array<string, array{label: string, maxDays: int, documents: string, help: string}>
+     * @return array<string, array{label: string, maxDays: int, autoEndDate: bool, weekdaysOnly: bool, documents: string, help: string}>
      */
     public static function rulesForForm(): array
     {
@@ -172,6 +251,8 @@ final class ParentalLeave
             $rules[$type] = [
                 'label' => self::label($type),
                 'maxDays' => (int) self::maxDays($type),
+                'autoEndDate' => self::hasFixedDuration($type),
+                'weekdaysOnly' => self::countsWeekdaysOnly($type),
                 'documents' => self::requiredDocumentsText($type),
                 'help' => self::documentsHelpText($type),
             ];

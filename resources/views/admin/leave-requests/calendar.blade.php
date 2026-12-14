@@ -668,7 +668,7 @@ function handleLeaveTypeChange(selectElement) {
     const parentalNotice = document.getElementById('admin_parental_leave_notice');
     if (parentalNotice) {
         parentalNotice.textContent = parentalRule
-            ? `${parentalRule.label} is limited to ${parentalRule.maxDays} days per request. ${parentalRule.help}`
+            ? `${parentalRule.label} is limited to ${parentalRule.maxDays} ${parentalRule.weekdaysOnly ? 'working days (Monday to Friday; weekends are not counted)' : 'days'} per request. ${parentalRule.help}`
             : '';
         parentalNotice.classList.toggle('hidden', !parentalRule);
     }
@@ -708,7 +708,17 @@ function syncAdminParentalLeaveEndDateLimit() {
         endInput.removeAttribute('max');
         return;
     }
-    maxDate.setDate(maxDate.getDate() + rule.maxDays - 1);
+    if (rule.weekdaysOnly) {
+        // Paternity Leave counts working days only (Mon-Fri): the limit is the last counted working day.
+        let remaining = rule.maxDays;
+        while (true) {
+            const weekday = maxDate.getDay();
+            if (weekday !== 0 && weekday !== 6 && --remaining === 0) break;
+            maxDate.setDate(maxDate.getDate() + 1);
+        }
+    } else {
+        maxDate.setDate(maxDate.getDate() + rule.maxDays - 1);
+    }
     const maxEnd = `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, '0')}-${String(maxDate.getDate()).padStart(2, '0')}`;
     endInput.setAttribute('max', maxEnd);
     if (endInput.value && endInput.value > maxEnd) {

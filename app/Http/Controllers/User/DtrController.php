@@ -68,6 +68,7 @@ class DtrController extends Controller
         if ($dateFrom && $dateTo) {
             $approvedLeaves = LeaveRequest::where('user_id', $user->id)
                 ->where('status', 'approved')
+                ->coveringCalendarDays() // Convert to Cash has no leave dates: never shown on the DTR
                 ->whereDate('start_date', '<=', $dateTo->toDateString())
                 ->where(function ($q) use ($dateFrom) {
                     $q->whereNull('end_date')
@@ -83,6 +84,10 @@ class DtrController extends Controller
                 foreach ($period as $day) {
                     // Only within range
                     if ($day->lt($dateFrom) || $day->gt($dateTo)) {
+                        continue;
+                    }
+                    // Paternity Leave: weekends inside the range are not leave days.
+                    if (! \App\Support\ParentalLeave::countsDate($leave->type, $day)) {
                         continue;
                     }
                     $entry = new Dtr([
@@ -536,6 +541,7 @@ class DtrController extends Controller
         if ($dateFrom && $dateTo) {
             $approvedLeaves = LeaveRequest::where('user_id', $user->id)
                 ->where('status', 'approved')
+                ->coveringCalendarDays() // Convert to Cash has no leave dates: never shown on the DTR
                 ->whereDate('start_date', '<=', $dateTo->toDateString())
                 ->where(function ($q) use ($dateFrom) {
                     $q->whereNull('end_date')
@@ -553,6 +559,9 @@ class DtrController extends Controller
                         continue;
                     }
                     if ($excludeWeekends && $day->isWeekend()) {
+                        continue;
+                    }
+                    if (! \App\Support\ParentalLeave::countsDate($leave->type, $day)) {
                         continue;
                     }
                     $entry = new Dtr([

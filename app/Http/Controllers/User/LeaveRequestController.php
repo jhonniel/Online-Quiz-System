@@ -70,11 +70,15 @@ class LeaveRequestController extends Controller
                 'allowance' => $leaveCreditSummary['allowance'],
                 'used' => $leaveCreditSummary['used'],
                 'remaining' => $leaveCreditSummary['remaining'],
+                // Pending requests hold their days: "available" is what can still be filed.
+                'pending' => $leaveCreditSummary['pending'],
+                'available' => $leaveCreditSummary['available'],
             ],
             'work_from_home' => $wfhBalance,
         ];
 
         $overtimeFormatted = null;
+        $overtimePendingFormatted = null;
         $overtimeWindowLabel = null;
         $studentTime = null;
         $approvedAbsentCount = 0;
@@ -120,7 +124,13 @@ class LeaveRequestController extends Controller
                 }
             }
 
-            $totalOvertimeHours = ($overtimeFromLeavesMinutes - $offsetMinutes) / 60;
+            // Pending Offset requests hold their hours until they are approved, rejected or deleted.
+            $pendingOffsetMinutes = (int) round(LeaveRequest::pendingOffsetHoursForUser((int) $userId) * 60);
+            if ($pendingOffsetMinutes > 0) {
+                $overtimePendingFormatted = sprintf('%02d:%02d', intdiv($pendingOffsetMinutes, 60), $pendingOffsetMinutes % 60);
+            }
+
+            $totalOvertimeHours = ($overtimeFromLeavesMinutes - $offsetMinutes - $pendingOffsetMinutes) / 60;
 
             // Approved absent count (for display only)
             $approvedAbsentCount = LeaveRequest::where('user_id', $userId)
@@ -180,6 +190,7 @@ class LeaveRequestController extends Controller
             'stats',
             'balances',
             'overtimeFormatted',
+            'overtimePendingFormatted',
             'overtimeWindowLabel',
             'studentTime',
             'approvedAbsentCount'
@@ -266,6 +277,8 @@ class LeaveRequestController extends Controller
                 'end_date' => now()->toDateString(),
             ]);
         }
+
+        $this->applyFixedParentalLeaveEndDate($request);
 
         $startDateRules = $isConvertToCash ? ['required', 'date'] : ['required', 'date'];
         $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
@@ -421,10 +434,13 @@ class LeaveRequestController extends Controller
         }
 
         if ($user->isStaffMember() && $validated['type'] === 'work_from_home') {
+            // Days held by the employee's other pending WFH requests count against the month.
             $wfhQuotaError = WorkFromHomeQuota::validateEmployeeRequest(
                 (int) $user->id,
                 (string) $validated['start_date'],
-                isset($validated['end_date']) ? (string) $validated['end_date'] : null
+                isset($validated['end_date']) ? (string) $validated['end_date'] : null,
+                null,
+                true
             );
             if ($wfhQuotaError !== null) {
                 return redirect()->back()
@@ -529,10 +545,12 @@ class LeaveRequestController extends Controller
                 : ($startDate->diffInDays($endDate) + 1);
 
             if (in_array($validated['type'], ['vacation_leave', 'sick_leave', 'leave_credits_convert_to_cash'], true)) {
+                // Leave Credits still available: pending requests already hold their days.
                 $bal = $this->getEmployeeLeaveBalances($user);
+                $leaveHoldNote = $this->pendingHoldNote((float) $bal['leave_pending'], 'Leave Credits');
                 if ($bal['leave_remaining'] <= 0) {
                     return redirect()->back()
-                        ->withErrors(['type' => 'No balance to file for that type of request.'])
+                        ->withErrors(['type' => 'No balance to file for that type of request.'.$leaveHoldNote])
                         ->withInput();
                 }
                 if ($daysRequested > $bal['leave_remaining']) {
@@ -541,7 +559,7 @@ class LeaveRequestController extends Controller
                         : 'end_date';
 
                     return redirect()->back()
-                        ->withErrors([$field => "You only have {$bal['leave_remaining']} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s)."])
+                        ->withErrors([$field => "You only have {$bal['leave_remaining']} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s).".$leaveHoldNote])
                         ->withInput();
                 }
             } else {
@@ -558,10 +576,13 @@ class LeaveRequestController extends Controller
                 }
 
                 $offsetHoursNeeded = $offsetMinutesNeeded / 60;
-                $overtimeHours = $this->getEmployeeOvertimeBalanceHours($user);
+                // Overtime balance still available: pending Offset requests already hold their hours.
+                $pendingOffsetHours = LeaveRequest::pendingOffsetHoursForUser((int) $user->id);
+                $overtimeHours = $this->getEmployeeOvertimeBalanceHours($user) - $pendingOffsetHours;
+                $offsetHoldNote = $this->pendingHoldNote($pendingOffsetHours, 'overtime balance', true);
                 if ($overtimeHours <= 0) {
                     return redirect()->back()
-                        ->withErrors(['type' => 'No balance to file for that type of request.'])
+                        ->withErrors(['type' => 'No balance to file for that type of request.'.$offsetHoldNote])
                         ->withInput();
                 }
                 if ($offsetHoursNeeded > $overtimeHours) {
@@ -573,7 +594,7 @@ class LeaveRequestController extends Controller
                         : "{$daysRequested} day(s) (".($daysRequested * 8).' hours).';
 
                     return redirect()->back()
-                        ->withErrors(['end_date' => "You only have {$hoursFormatted} hours of overtime balance. You cannot request {$requestedLabel}"])
+                        ->withErrors(['end_date' => "You only have {$hoursFormatted} hours of overtime balance. You cannot request {$requestedLabel}".$offsetHoldNote])
                         ->withInput();
                 }
             }
@@ -1092,6 +1113,8 @@ class LeaveRequestController extends Controller
         }
         $allowedTypes = array_merge($allowedTypes, \App\Support\ParentalLeave::availableTypesFor($user));
 
+        $this->applyFixedParentalLeaveEndDate($request);
+
         $startDateRules = ['required', 'date'];
         $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
         $typeInput = $request->input('type');
@@ -1250,11 +1273,13 @@ class LeaveRequestController extends Controller
         }
 
         if ($user->isStaffMember() && $validated['type'] === 'work_from_home') {
+            // Other pending WFH requests hold their days; this request's own hold is excluded.
             $wfhQuotaError = WorkFromHomeQuota::validateEmployeeRequest(
                 (int) $user->id,
                 (string) $validated['start_date'],
                 isset($validated['end_date']) ? (string) $validated['end_date'] : null,
-                (int) $leaveRequest->id
+                (int) $leaveRequest->id,
+                true
             );
             if ($wfhQuotaError !== null) {
                 return redirect()->back()
@@ -1359,17 +1384,19 @@ class LeaveRequestController extends Controller
             $daysRequested = $startDate->diffInDays($endDate) + 1;
 
             if (in_array($validated['type'], ['vacation_leave', 'sick_leave'], true)) {
-                $bal = $this->getEmployeeLeaveBalances($user);
+                // Other pending requests hold their days; this request's own hold is excluded.
+                $bal = $this->getEmployeeLeaveBalances($user, (int) $leaveRequest->id);
+                $leaveHoldNote = $this->pendingHoldNote((float) ($bal['leave_pending'] ?? 0), 'Leave Credits');
                 if (($bal['leave_remaining'] ?? 0) <= 0) {
                     return redirect()->back()
-                        ->withErrors(['type' => 'No balance to file for that type of request.'])
+                        ->withErrors(['type' => 'No balance to file for that type of request.'.$leaveHoldNote])
                         ->withInput();
                 }
                 if ($daysRequested > ($bal['leave_remaining'] ?? 0)) {
                     $remaining = $bal['leave_remaining'] ?? 0;
 
                     return redirect()->back()
-                        ->withErrors(['end_date' => "You only have {$remaining} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s)."])
+                        ->withErrors(['end_date' => "You only have {$remaining} day(s) of Leave Credits remaining. You cannot request {$daysRequested} day(s).".$leaveHoldNote])
                         ->withInput();
                 }
             } else {
@@ -1391,10 +1418,14 @@ class LeaveRequestController extends Controller
                 if ($leaveRequest->type === 'offset' && $leaveRequest->status === 'approved') {
                     $overtimeHours += (float) $leaveRequest->offset_hours_needed;
                 }
+                // Other pending Offset requests hold their hours; this request's own hold is excluded.
+                $pendingOffsetHours = LeaveRequest::pendingOffsetHoursForUser((int) $user->id, (int) $leaveRequest->id);
+                $overtimeHours -= $pendingOffsetHours;
+                $offsetHoldNote = $this->pendingHoldNote($pendingOffsetHours, 'overtime balance', true);
 
                 if ($overtimeHours <= 0) {
                     return redirect()->back()
-                        ->withErrors(['type' => 'No balance to file for that type of request.'])
+                        ->withErrors(['type' => 'No balance to file for that type of request.'.$offsetHoldNote])
                         ->withInput();
                 }
                 if ($offsetHoursNeeded > $overtimeHours) {
@@ -1406,7 +1437,7 @@ class LeaveRequestController extends Controller
                         : "{$daysRequested} day(s) (".($daysRequested * 8).' hours).';
 
                     return redirect()->back()
-                        ->withErrors(['end_date' => "You only have {$hoursFormatted} hours of overtime balance. You cannot request {$requestedLabel}"])
+                        ->withErrors(['end_date' => "You only have {$hoursFormatted} hours of overtime balance. You cannot request {$requestedLabel}".$offsetHoldNote])
                         ->withInput();
                 }
             }
@@ -1591,19 +1622,45 @@ class LeaveRequestController extends Controller
 
     /**
      * Get employee leave balances for vacation, sick, and overtime (create form and balance validation).
+     *
+     * These are the balances still available to file: pending requests already hold their share
+     * (Leave Credits, Work From Home days, overtime hours for Offset) until they are approved,
+     * rejected or deleted. Pass the request being revised so its own hold is not counted.
      */
-    private function getEmployeeLeaveBalances($user): array
+    private function getEmployeeLeaveBalances($user, ?int $excludeLeaveRequestId = null): array
     {
-        $summary = \App\Support\StaffLeaveCredits::summaryForUser($user);
-        $wfhBalance = WorkFromHomeQuota::balanceForMonth((int) $user->id);
+        $summary = \App\Support\StaffLeaveCredits::summaryForUser($user, null, $excludeLeaveRequestId);
+        $wfhBalance = WorkFromHomeQuota::balanceForMonth((int) $user->id, null, $excludeLeaveRequestId);
+        $overtimePendingHours = LeaveRequest::pendingOffsetHoursForUser((int) $user->id, $excludeLeaveRequestId);
 
         return [
-            'leave_remaining' => $summary['remaining'],
+            'leave_remaining' => $summary['available'],
+            'leave_pending' => $summary['pending'],
             'leave_allowance' => $summary['allowance'],
-            'overtime_hours' => $this->getEmployeeOvertimeBalanceHours($user),
+            'overtime_hours' => $this->getEmployeeOvertimeBalanceHours($user) - $overtimePendingHours,
+            'overtime_pending_hours' => $overtimePendingHours,
             'work_from_home' => $wfhBalance,
-            'work_from_home_remaining' => $wfhBalance['remaining'],
+            'work_from_home_remaining' => $wfhBalance['available'],
         ];
+    }
+
+    /**
+     * Explains a short balance when pending requests are holding part of it. Empty when nothing is held.
+     */
+    private function pendingHoldNote(float $pending, string $what, bool $asHours = false): string
+    {
+        if ($pending <= 0) {
+            return '';
+        }
+
+        if ($asHours) {
+            $minutes = (int) round($pending * 60);
+            $amount = sprintf('%02d:%02d hour(s)', intdiv($minutes, 60), $minutes % 60);
+        } else {
+            $amount = rtrim(rtrim(number_format($pending, 2, '.', ''), '0'), '.').' day(s)';
+        }
+
+        return " {$amount} of your {$what} are on hold for your pending request(s).";
     }
 
     /**
@@ -1914,6 +1971,22 @@ class LeaveRequestController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Maternity / Paternity Leave is filed with a start date only: the end date is always derived
+     * from it (105 / 7 days), so whatever end date the form sent is replaced before validation.
+     */
+    private function applyFixedParentalLeaveEndDate(Request $request): void
+    {
+        $endDate = \App\Support\ParentalLeave::fixedEndDate(
+            is_string($request->input('type')) ? $request->input('type') : null,
+            $request->input('start_date')
+        );
+
+        if ($endDate !== null) {
+            $request->merge(['end_date' => $endDate]);
+        }
     }
 
     /**

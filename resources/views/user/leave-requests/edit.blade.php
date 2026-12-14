@@ -417,10 +417,29 @@
         return `${y}-${m}-${d}`;
     }
 
+    // Last allowed leave day: calendar days, or working days only (Mon-Fri) when the rule says so.
     function parentalLeaveMaxEndDate() {
         const rule = parentalLeaveRules[typeSelect.value];
         if (!rule || !startDateInput?.value) return '';
-        return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+        if (!rule.weekdaysOnly) {
+            return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+        }
+
+        const date = new Date(startDateInput.value + 'T00:00:00');
+        if (Number.isNaN(date.getTime())) return '';
+        let remaining = rule.maxDays;
+        while (true) {
+            const weekday = date.getDay();
+            if (weekday !== 0 && weekday !== 6 && --remaining === 0) break;
+            date.setDate(date.getDate() + 1);
+        }
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function parentalLeaveDaysLabel(rule) {
+        return rule.weekdaysOnly
+            ? `${rule.maxDays} working days (Monday to Friday; weekends are not counted)`
+            : `${rule.maxDays} days`;
     }
 
     function updateParentalLeaveNotice() {
@@ -431,8 +450,47 @@
             parentalLeaveNotice.textContent = '';
             return;
         }
-        parentalLeaveNotice.textContent = `${rule.label} is limited to ${rule.maxDays} days per request. ${rule.help}`;
+        parentalLeaveNotice.textContent = rule.autoEndDate
+            ? `${rule.label} runs for ${parentalLeaveDaysLabel(rule)}. Only the start date is needed; the end date is set automatically. ${rule.help}`
+            : `${rule.label} is limited to ${parentalLeaveDaysLabel(rule)} per request. ${rule.help}`;
         parentalLeaveNotice.classList.remove('hidden');
+    }
+
+    // Maternity / Paternity Leave: only the start date is entered; the end date is always the full 105 / 7 days (inclusive).
+    const endDateDefaultHintText = 'Leave blank for single day requests';
+    const autoEndDateClasses = ['bg-gray-50', 'text-gray-700', 'cursor-not-allowed'];
+    let parentalEndDateAutoFilled = false;
+
+    function hasAutoParentalEndDate() {
+        const rule = parentalLeaveRules[typeSelect.value];
+        return !!(rule && rule.autoEndDate);
+    }
+
+    // Lock the end date and fill it from the start date (runs after the per-type date rules).
+    function applyAutoParentalEndDate() {
+        if (!endDateInput || !hasAutoParentalEndDate()) return;
+        const rule = parentalLeaveRules[typeSelect.value];
+        const span = document.getElementById('end-date-required-span');
+        const hint = document.getElementById('end-date-hint');
+
+        endDateInput.readOnly = true;
+        autoEndDateClasses.forEach((c) => endDateInput.classList.add(c));
+        endDateInput.value = parentalLeaveMaxEndDate();
+        parentalEndDateAutoFilled = true;
+        if (span) span.textContent = '(Automatic)';
+        if (hint) hint.textContent = `Set automatically: ${rule.maxDays} ${rule.weekdaysOnly ? 'working days (Mon-Fri)' : 'days'} counted from the start date.`;
+    }
+
+    // Switching to another request type: unlock the end date and drop the automatic range.
+    function releaseAutoParentalEndDate() {
+        if (!endDateInput || !parentalEndDateAutoFilled || hasAutoParentalEndDate()) return;
+        const hint = document.getElementById('end-date-hint');
+
+        endDateInput.readOnly = false;
+        autoEndDateClasses.forEach((c) => endDateInput.classList.remove(c));
+        endDateInput.value = '';
+        parentalEndDateAutoFilled = false;
+        if (hint) hint.textContent = endDateDefaultHintText;
     }
 
     const leaveDateBounds = {
@@ -521,6 +579,9 @@
         if (typeSelect && isStructuredHoursType(typeSelect.value)) {
             endDateInput.min = this.value || endDateInput.min;
             endDateInput.max = new Date().toISOString().split('T')[0];
+        } else if (typeSelect && hasAutoParentalEndDate()) {
+            syncEndDateMin();
+            applyAutoParentalEndDate();
         } else if (endDateInput && !endDateInput.value) {
             endDateInput.min = this.value;
         }
@@ -700,6 +761,8 @@
     }
 
     function updateRequestTypeSections() {
+        releaseAutoParentalEndDate();
+
         // Travel: only today or past dates (no future for employees)
         if (typeSelect.value === 'travel') {
             applyLockedOvertimeDateStyles(false);
@@ -833,6 +896,7 @@
         updateOvertimeTravelTimeRequirements();
 
         syncEndDateMin();
+        applyAutoParentalEndDate();
         renderOvertimeSpecificDates();
 
         // For Travel: "Location of travel" required

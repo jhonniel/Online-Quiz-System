@@ -44,12 +44,24 @@
         </x-user-stat-card>
 
         @if(auth()->user()->isStaffMember())
+            @php
+                // Pending requests hold their share of the balance until approved, rejected or deleted.
+                $leavePending = (float) ($balances['leave']['pending'] ?? 0);
+                $leaveCreditsHint = 'Used: '.$balances['leave']['used'].' '.($balances['leave']['used'] == 1 ? 'day' : 'days').' this year';
+                if ($leavePending > 0) {
+                    $leaveCreditsHint .= ' · On hold (pending): '.$leavePending.' '.($leavePending == 1 ? 'day' : 'days');
+                }
+                $overtimeHint = isset($approvedAbsentCount) ? 'Approved Absent: '.$approvedAbsentCount : null;
+                if (! empty($overtimePendingFormatted)) {
+                    $overtimeHint = trim(($overtimeHint ? $overtimeHint.' · ' : '').'On hold (pending Offset): '.$overtimePendingFormatted);
+                }
+            @endphp
             <x-user-stat-card
                 class="sm:col-span-2 lg:col-span-2"
                 label="Leave Credits"
                 tone="indigo"
-                :value="$balances['leave']['remaining'].' / '.$balances['leave']['allowance'].' days'"
-                :hint="'Used: '.$balances['leave']['used'].' '.($balances['leave']['used'] == 1 ? 'day' : 'days').' this year'"
+                :value="($balances['leave']['available'] ?? $balances['leave']['remaining']).' / '.$balances['leave']['allowance'].' days'"
+                :hint="$leaveCreditsHint"
             >
                 <x-slot:icon>
                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -59,7 +71,7 @@
                 class="sm:col-span-2 lg:col-span-2"
                 :label="'Overtime ('.($overtimeWindowLabel ?? 'This Year').')'"
                 tone="emerald"
-                :hint="isset($approvedAbsentCount) ? 'Approved Absent: '.$approvedAbsentCount : null"
+                :hint="$overtimeHint"
             >
                 <x-slot:icon>
                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>

@@ -3,7 +3,8 @@
 @section('page-title', 'Edit Profile')
 
 @section('content')
-<x-user-page-shell fluid class="space-y-4 sm:space-y-5">
+{{-- !overflow-x-visible: the shell normally clips overflow, which would stop the Save bar below from sticking to the page scroll area. --}}
+<x-user-page-shell fluid class="space-y-4 sm:space-y-5 !overflow-x-visible">
     <x-user-page-header title="Edit Profile" subtitle="Update your profile information and photos">
         <x-slot:icon>
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -16,23 +17,24 @@
         </x-slot:actions>
     </x-user-page-header>
 
-    <x-user-surface-card class="flex-1 overflow-hidden">
-        <form id="profile-form" action="{{ url('/profile') }}" method="POST" enctype="multipart/form-data" class="h-full flex flex-col">
-            @csrf
-            @method('PUT')
+    {{-- Profile form: its Save bar sits right after it (linked with form="profile-form") so it can stay docked while the page scrolls. --}}
+    <form id="profile-form" action="{{ url('/profile') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        @method('PUT')
 
-            <div class="flex-1 overflow-y-auto p-6">
-                <!-- Cover Photo Section -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Cover Photo</h3>
-                    <div class="relative">
+        <div class="grid grid-cols-1 items-start gap-4 sm:gap-5 xl:grid-cols-3">
+            <div class="min-w-0 space-y-4 sm:space-y-5 xl:col-span-2">
+                <!-- Profile photos -->
+                <x-user-panel title="Profile Photos" subtitle="Your cover photo and profile picture, as shown on your profile.">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 mb-3">Cover Photo</h3>
                         <div class="h-32 sm:h-40 rounded-lg overflow-hidden bg-gradient-to-br from-slate-700 via-indigo-800 to-indigo-950">
                             @if($user->hasCoverPhoto())
                                 <img id="cover-preview" src="{{ $user->getCoverPhotoUrl() }}"
                                      alt="Cover Photo"
                                      class="w-full h-full object-cover">
                             @else
-                                <div id="cover-placeholder" class="w-full h-full bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 flex items-center justify-center">
+                                <div id="cover-placeholder" class="w-full h-full bg-gradient-to-br from-slate-700 via-indigo-800 to-indigo-950 flex items-center justify-center">
                                     <div class="text-center text-white">
                                         <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -44,7 +46,7 @@
                         </div>
 
                         <div class="mt-3 flex flex-col sm:flex-row gap-3">
-                            <label for="cover_photo" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
+                            <label for="cover_photo" class="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
@@ -53,7 +55,7 @@
                             <input type="file" id="cover_photo" name="cover_photo" accept="image/*" class="hidden" onchange="previewCoverPhoto(this)">
 
                             @if($user->hasCoverPhoto())
-                                <button type="button" onclick="removeCoverPhoto()" class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
+                                <button type="button" onclick="removeCoverPhoto()" class="inline-flex items-center justify-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                     </svg>
@@ -62,46 +64,105 @@
                             @endif
                         </div>
                     </div>
-                </div>
 
-                <!-- Profile Picture Section -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Profile Picture</h3>
-                    <div class="flex items-center space-x-6">
-                        <div class="relative">
-                            <img id="profile-preview" src="{{ $user->getProfilePictureUrl() }}"
-                                 alt="Profile Picture"
-                                 class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg bg-indigo-100">
-                        </div>
+                    <div class="mt-6 border-t border-slate-100 pt-6">
+                        <h3 class="text-sm font-semibold text-slate-900 mb-3">Profile Picture</h3>
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                            <div class="relative flex-shrink-0">
+                                <img id="profile-preview" src="{{ $user->getProfilePictureUrl() }}"
+                                     alt="Profile Picture"
+                                     class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg bg-indigo-100">
+                            </div>
 
-                        <div class="flex flex-col space-y-2">
-                            <label for="profile_picture" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                                Upload Profile Picture
-                            </label>
-                            <input type="file" id="profile_picture" name="profile_picture" accept="image/*" class="hidden" onchange="previewProfilePicture(this)">
-                            <p class="text-xs text-gray-500">Without a custom photo, a unique Multiavatar is shown automatically.</p>
-
-                            @if($user->hasCustomProfilePicture())
-                                <button type="button" onclick="removeProfilePicture()" class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
+                            <div class="flex min-w-0 flex-col items-start space-y-2">
+                                <label for="profile_picture" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                     </svg>
-                                    Remove Profile Picture
-                                </button>
-                            @endif
+                                    Upload Profile Picture
+                                </label>
+                                <input type="file" id="profile_picture" name="profile_picture" accept="image/*" class="hidden" onchange="previewProfilePicture(this)">
+                                <p class="text-xs text-gray-500">Without a custom photo, a unique Multiavatar is shown automatically.</p>
+
+                                @if($user->hasCustomProfilePicture())
+                                    <button type="button" onclick="removeProfilePicture()" class="inline-flex items-center px-4 py-2 border border-red-300 rounded-md shadow-sm text-sm font-medium text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                        Remove Profile Picture
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     </div>
-                </div>
+                </x-user-panel>
 
-                <!-- E-Signature Section -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-2">E-Signature</h3>
-                    <p class="text-sm text-gray-500 mb-4">Upload a PNG image of your signature. It will be stored securely and can be used on documents.</p>
-                    <div class="flex flex-col sm:flex-row sm:items-start gap-6">
-                        <div class="flex-shrink-0">
+                <!-- Personal information -->
+                <x-user-panel title="Personal Information" subtitle="Your name and the details shown on your profile.">
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                            <input type="text"
+                                   id="name"
+                                   name="name"
+                                   value="{{ old('name', $user->name) }}"
+                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('name') border-red-300 @enderror"
+                                   required>
+                            @error('name')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                            <input type="email"
+                                   id="email"
+                                   value="{{ $user->email }}"
+                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-50 text-gray-500 sm:text-sm"
+                                   disabled>
+                            <p class="mt-1 text-sm text-gray-500">Email cannot be changed</p>
+                        </div>
+
+                        @if($user->isEmployee())
+                        <div>
+                            <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                            <select id="gender"
+                                    name="gender"
+                                    class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('gender') border-red-300 @enderror">
+                                <option value="">Select gender</option>
+                                @foreach(\App\Models\User::genderOptions() as $value => $label)
+                                    <option value="{{ $value }}" {{ old('gender', $user->gender) === $value ? 'selected' : '' }}>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('gender')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        @endif
+
+                        <div class="sm:col-span-2">
+                            <label for="bio" class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                            <textarea id="bio"
+                                      name="bio"
+                                      rows="4"
+                                      class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('bio') border-red-300 @enderror"
+                                      placeholder="Tell us about yourself...">{{ old('bio', $user->bio) }}</textarea>
+                            <p class="mt-1 text-sm text-gray-500">Maximum 1000 characters</p>
+                            @error('bio')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                </x-user-panel>
+            </div>
+
+            <div class="min-w-0 space-y-4 sm:space-y-5">
+                <!-- E-Signature -->
+                <x-user-panel title="E-Signature" subtitle="Upload a PNG image of your signature. It will be stored securely and can be used on documents.">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6 xl:flex-col xl:gap-4">
+                        <div id="e-signature-slot" class="flex-shrink-0">
                             @if($user->hasESignature())
                                 <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 inline-block">
                                     <img id="e-signature-preview"
@@ -122,7 +183,7 @@
                             @endif
                         </div>
 
-                        <div class="flex flex-col space-y-2">
+                        <div class="flex min-w-0 flex-col items-start space-y-2">
                             <label for="e_signature" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer transition-colors duration-200">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
@@ -153,14 +214,12 @@
                             @endif
                         </div>
                     </div>
-                </div>
+                </x-user-panel>
 
                 @if($user->isStaffMember())
                 <!-- P12 Digital Certificate -->
-                <div class="mb-8" id="p12-certificate-section">
-                    <h3 class="text-lg font-medium text-gray-900 mb-2">P12 Digital Certificate</h3>
-                    <p class="text-sm text-gray-500 mb-4">Upload your PKCS#12 (.p12 or .pfx) certificate for digitally signing employee documents. Stored securely on cloud storage.</p>
-                    <div class="flex flex-col sm:flex-row sm:items-start gap-6">
+                <x-user-panel id="p12-certificate-section" title="P12 Digital Certificate" subtitle="Upload your PKCS#12 (.p12 or .pfx) certificate for digitally signing employee documents. Stored securely on cloud storage.">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6 xl:flex-col xl:gap-4">
                         <div class="flex-shrink-0">
                             <div id="p12-certificate-status-card"
                                  class="w-48 rounded-lg border-2 {{ $user->hasP12Certificate() ? 'border-green-200 bg-green-50' : 'border-dashed border-gray-300 bg-gray-50' }} p-4 flex items-center justify-center min-h-[6rem]">
@@ -182,7 +241,7 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col space-y-3 flex-1 max-w-md">
+                        <div class="flex w-full min-w-0 max-w-md flex-1 flex-col space-y-3">
                             <div>
                                 <label for="p12_certificate" class="block text-sm font-medium text-gray-700 mb-1">Certificate file</label>
                                 <input type="file"
@@ -219,87 +278,16 @@
                             <p id="p12-certificate-status" class="text-xs text-gray-500 hidden"></p>
                         </div>
                     </div>
-                </div>
+                </x-user-panel>
                 @endif
-
-                <!-- Basic Information -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Basic Information</h3>
-                    <div class="grid grid-cols-1 gap-6">
-                        <div>
-                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
-                            <input type="text"
-                                   id="name"
-                                   name="name"
-                                   value="{{ old('name', $user->name) }}"
-                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('name') border-red-300 @enderror"
-                                   required>
-                            @error('name')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                            <input type="email"
-                                   id="email"
-                                   value="{{ $user->email }}"
-                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-50 text-gray-500 sm:text-sm"
-                                   disabled>
-                            <p class="mt-1 text-sm text-gray-500">Email cannot be changed</p>
-                        </div>
-                    </div>
-                </div>
-
-                @if($user->isEmployee())
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">Employee Information</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div>
-                            <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
-                            <select id="gender"
-                                    name="gender"
-                                    class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('gender') border-red-300 @enderror">
-                                <option value="">Select gender</option>
-                                @foreach(\App\Models\User::genderOptions() as $value => $label)
-                                    <option value="{{ $value }}" {{ old('gender', $user->gender) === $value ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('gender')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-                @endif
-
-                <!-- Bio Section -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-medium text-gray-900 mb-4">About Me</h3>
-                    <div>
-                        <label for="bio" class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
-                        <textarea id="bio"
-                                  name="bio"
-                                  rows="4"
-                                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error('bio') border-red-300 @enderror"
-                                  placeholder="Tell us about yourself...">{{ old('bio', $user->bio) }}</textarea>
-                        <p class="mt-1 text-sm text-gray-500">Maximum 1000 characters</p>
-                        @error('bio')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
 
                 @if($user->canCustomizeThemeColor())
                     @php
                         $accountThemeColor = old('theme_color', $user->theme_color ?: \App\Support\UserThemeColor::DEFAULT);
                     @endphp
-                    <div class="mb-8">
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">Account Theme</h3>
-                        <p class="text-sm text-gray-500 mb-4">Color for your sidebar, navigation, buttons, banners, charts, and lists.</p>
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <!-- Account theme -->
+                    <x-user-panel title="Account Theme" subtitle="Color for your sidebar, navigation, buttons, banners, charts, and lists.">
+                        <div class="flex flex-wrap items-center gap-4">
                             <label for="theme_color" class="inline-flex items-center gap-3 cursor-pointer">
                                 <input type="color"
                                        name="theme_color"
@@ -325,36 +313,41 @@
                         @error('theme_color')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
-                    </div>
+                    </x-user-panel>
                 @endif
             </div>
+        </div>
+    </form>
 
-            <!-- Form Actions - Sticky at bottom -->
-            <div class="border-t border-gray-200 px-6 py-4 bg-gray-50 flex-shrink-0 sticky bottom-0 z-10">
-                <div class="flex flex-col sm:flex-row gap-3 sm:justify-end">
-                    <a href="{{ url('/profile') }}"
-                       class="inline-flex items-center justify-center px-6 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
-                        Cancel
-                    </a>
-                    <button type="submit"
-                            id="save-profile-btn"
-                            class="inline-flex items-center justify-center px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Save Changes
-                    </button>
-                </div>
+    {{--
+        Save bar for the profile form. position: sticky keeps it docked at the bottom of the page
+        scroll area while the form scrolls; at the end of the form it settles above "Change Password".
+        Extra right padding on small screens keeps the buttons clear of the floating chat button.
+    --}}
+    <div class="sticky bottom-3 z-20">
+        <div class="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white/95 py-3 pl-4 shadow-lg ring-1 ring-slate-900/5 backdrop-blur sm:pl-5 {{ auth()->user()->isAdmin() ? 'pr-4 sm:pr-5' : 'pr-16 lg:pr-5' }}">
+            <p class="hidden min-w-0 flex-1 text-sm text-slate-500 md:block">
+                Photos and personal details are applied when you save.
+            </p>
+            <div class="flex flex-1 items-center gap-3 md:flex-none">
+                <x-user-btn-secondary href="{{ url('/profile') }}" class="shrink-0">
+                    Cancel
+                </x-user-btn-secondary>
+                <x-user-btn-primary tag="button" type="submit" form="profile-form" id="save-profile-btn" class="flex-1 whitespace-nowrap md:flex-none">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    Save Changes
+                </x-user-btn-primary>
             </div>
-        </form>
+        </div>
     </div>
 
     <!-- Change Password Section - Separate Form -->
-    <div class="bg-white shadow-sm rounded-lg border border-gray-200 mx-2 sm:mx-3 lg:mx-4 xl:mx-6 mt-4">
-        <div class="p-6">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Change Password</h3>
-            <form id="password-form" action="{{ url('/profile/password/change') }}" method="POST" class="space-y-6">
-                @csrf
+    <x-user-panel title="Change Password" subtitle="Enter your current password, then choose a new one.">
+        <form id="password-form" action="{{ url('/profile/password/change') }}" method="POST" class="space-y-5">
+            @csrf
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
                 <div>
                     <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
                     <input type="password"
@@ -391,18 +384,18 @@
                            class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                            required>
                 </div>
+            </div>
 
-                <div>
-                    <button type="submit"
-                            class="inline-flex items-center justify-center px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
-                        </svg>
-                        Change Password
-                    </button>
-                </div>
-            </form>
-    </x-user-surface-card>
+            <div class="flex justify-end">
+                <x-user-btn-primary tag="button" type="submit">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                    </svg>
+                    Change Password
+                </x-user-btn-primary>
+            </div>
+        </form>
+    </x-user-panel>
 </x-user-page-shell>
 
 <!-- Toast Notification -->
@@ -810,7 +803,7 @@ function removeESignature() {
                 preview.closest('.rounded-lg')?.remove();
             }
 
-            const container = document.querySelector('#e_signature')?.closest('.mb-8')?.querySelector('.flex-shrink-0');
+            const container = document.getElementById('e-signature-slot');
             if (container && !document.getElementById('e-signature-placeholder')) {
                 container.innerHTML = `<div id="e-signature-placeholder"
                      class="w-48 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
@@ -855,7 +848,7 @@ function removeCoverPhoto() {
                 const placeholder = document.getElementById('cover-placeholder');
 
                 if (preview) {
-                    preview.outerHTML = `<div id="cover-placeholder" class="w-full h-full bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 flex items-center justify-center">
+                    preview.outerHTML = `<div id="cover-placeholder" class="w-full h-full bg-gradient-to-br from-slate-700 via-indigo-800 to-indigo-950 flex items-center justify-center">
                         <div class="text-center text-white">
                             <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>

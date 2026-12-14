@@ -132,7 +132,7 @@
                             <p class="mt-1 text-xs text-gray-500">
                                 Must not exceed your remaining leave credits
                                 @if(isset($balances['leave_remaining']))
-                                    ({{ rtrim(rtrim(number_format((float) $balances['leave_remaining'], 2, '.', ''), '0'), '.') }} day(s) available)
+                                    ({{ rtrim(rtrim(number_format((float) $balances['leave_remaining'], 2, '.', ''), '0'), '.') }} day(s) available{{ ($balances['leave_pending'] ?? 0) > 0 ? '; '.rtrim(rtrim(number_format((float) $balances['leave_pending'], 2, '.', ''), '0'), '.').' day(s) on hold for pending requests' : '' }})
                                 @endif.
                             </p>
                             @error('convert_days')
@@ -491,10 +491,29 @@
         return `${y}-${m}-${d}`;
     }
 
+    // Last allowed leave day: calendar days, or working days only (Mon-Fri) when the rule says so.
     function parentalLeaveMaxEndDate() {
         const rule = parentalLeaveRules[typeSelect.value];
         if (!rule || !startDateInput?.value) return '';
-        return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+        if (!rule.weekdaysOnly) {
+            return addDaysToDateString(startDateInput.value, rule.maxDays - 1);
+        }
+
+        const date = new Date(startDateInput.value + 'T00:00:00');
+        if (Number.isNaN(date.getTime())) return '';
+        let remaining = rule.maxDays;
+        while (true) {
+            const weekday = date.getDay();
+            if (weekday !== 0 && weekday !== 6 && --remaining === 0) break;
+            date.setDate(date.getDate() + 1);
+        }
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function parentalLeaveDaysLabel(rule) {
+        return rule.weekdaysOnly
+            ? `${rule.maxDays} working days (Monday to Friday; weekends are not counted)`
+            : `${rule.maxDays} days`;
     }
 
     function updateParentalLeaveNotice() {
@@ -505,8 +524,47 @@
             parentalLeaveNotice.textContent = '';
             return;
         }
-        parentalLeaveNotice.textContent = `${rule.label} is limited to ${rule.maxDays} days per request. ${rule.help}`;
+        parentalLeaveNotice.textContent = rule.autoEndDate
+            ? `${rule.label} runs for ${parentalLeaveDaysLabel(rule)}. Only the start date is needed; the end date is set automatically. ${rule.help}`
+            : `${rule.label} is limited to ${parentalLeaveDaysLabel(rule)} per request. ${rule.help}`;
         parentalLeaveNotice.classList.remove('hidden');
+    }
+
+    // Maternity / Paternity Leave: only the start date is entered; the end date is always the full 105 / 7 days (inclusive).
+    const endDateDefaultHintText = 'Leave blank for single day requests';
+    const autoEndDateClasses = ['bg-gray-50', 'text-gray-700', 'cursor-not-allowed'];
+    let parentalEndDateAutoFilled = false;
+
+    function hasAutoParentalEndDate() {
+        const rule = parentalLeaveRules[typeSelect.value];
+        return !!(rule && rule.autoEndDate);
+    }
+
+    // Lock the end date and fill it from the start date (runs after the per-type date rules).
+    function applyAutoParentalEndDate() {
+        if (!endDateInput || !hasAutoParentalEndDate()) return;
+        const rule = parentalLeaveRules[typeSelect.value];
+        const span = document.getElementById('end-date-required-span');
+        const hint = document.getElementById('end-date-hint');
+
+        endDateInput.readOnly = true;
+        autoEndDateClasses.forEach((c) => endDateInput.classList.add(c));
+        endDateInput.value = parentalLeaveMaxEndDate();
+        parentalEndDateAutoFilled = true;
+        if (span) span.textContent = '(Automatic)';
+        if (hint) hint.textContent = `Set automatically: ${rule.maxDays} ${rule.weekdaysOnly ? 'working days (Mon-Fri)' : 'days'} counted from the start date.`;
+    }
+
+    // Switching to another request type: unlock the end date and drop the automatic range.
+    function releaseAutoParentalEndDate() {
+        if (!endDateInput || !parentalEndDateAutoFilled || hasAutoParentalEndDate()) return;
+        const hint = document.getElementById('end-date-hint');
+
+        endDateInput.readOnly = false;
+        autoEndDateClasses.forEach((c) => endDateInput.classList.remove(c));
+        endDateInput.value = '';
+        parentalEndDateAutoFilled = false;
+        if (hint) hint.textContent = endDateDefaultHintText;
     }
 
     function getOvertimeLookbackDays() {
@@ -601,7 +659,8 @@
             const data = await response.json();
             if (balances) {
                 balances.work_from_home = data;
-                balances.work_from_home_remaining = data.remaining;
+                // "available" already excludes days held by pending WFH requests.
+                balances.work_from_home_remaining = data.available ?? data.remaining;
             }
 
             updateNoBalancePrompt();
@@ -626,7 +685,7 @@
             return (balances.leave_remaining || 0) <= 0;
         }
         if (type === 'work_from_home') {
-            const remaining = parseFloat(balances.work_from_home_remaining ?? balances.work_from_home?.remaining ?? 0);
+            const remaining = parseFloat(balances.work_from_home_remaining ?? balances.work_from_home?.available ?? balances.work_from_home?.remaining ?? 0);
             if (remaining <= 0) {
                 return true;
             }
@@ -670,16 +729,25 @@
     function closeNoBalanceModal() {
         if (noBalanceModal) noBalanceModal.classList.add('hidden');
     }
+    // Pending requests hold their share of a balance until they are approved, rejected or deleted.
+    function formatHoursAsHhMm(hours) {
+        const minutes = Math.round(Math.max(hours, 0) * 60);
+        return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    }
     function noBalanceMessageForType(type) {
         if (type === 'work_from_home') {
             const month = balances?.work_from_home?.month_label ?? 'this month';
-            const remaining = parseFloat(balances?.work_from_home_remaining ?? balances?.work_from_home?.remaining ?? 0);
+            const remaining = parseFloat(balances?.work_from_home_remaining ?? balances?.work_from_home?.available ?? balances?.work_from_home?.remaining ?? 0);
+            const wfhPending = parseFloat(balances?.work_from_home?.pending ?? 0);
+            const wfhPendingNote = wfhPending > 0
+                ? ` ${wfhPending} day(s) are on hold for your pending Work From Home request(s).`
+                : '';
             if (remaining <= 0) {
                 const carryover = parseFloat(balances?.work_from_home?.carryover_debt ?? 0);
                 const carryoverNote = carryover > 0
                     ? ` This includes ${carryover} day(s) carried over from admin-filed Work From Home in the previous month.`
                     : '';
-                return `No balance: You do not have any Work From Home balance remaining for ${month}.${carryoverNote} Contact an administrator if you need additional WFH days.`;
+                return `No balance: You do not have any Work From Home balance remaining for ${month}.${wfhPendingNote}${carryoverNote} Contact an administrator if you need additional WFH days.`;
             }
             const start = startDateInput?.value;
             const end = endDateInput?.value || start;
@@ -690,17 +758,25 @@
                 if (daysRequested > remaining) {
                     const dayLabel = remaining === 1 ? 'day' : 'days';
                     const needLabel = daysRequested === 1 ? 'day' : 'days';
-                    return `Work From Home is limited to 2 days per month. You have ${remaining} ${dayLabel} remaining for ${month}, but this request needs ${daysRequested} ${needLabel}.`;
+                    return `Work From Home is limited to 2 days per month. You have ${remaining} ${dayLabel} remaining for ${month}, but this request needs ${daysRequested} ${needLabel}.${wfhPendingNote}`;
                 }
             }
         }
+        const leavePending = parseFloat(balances?.leave_pending ?? 0);
+        const leavePendingNote = leavePending > 0
+            ? ` ${leavePending} day(s) of your Leave Credits are on hold for your pending request(s).`
+            : '';
         if (type === 'vacation_leave' || type === 'sick_leave') {
-            return 'No balance: You do not have any Leave Credits balance remaining to file this request.';
+            return `No balance: You do not have any Leave Credits balance remaining to file this request.${leavePendingNote}`;
         }
         if (type === 'offset') {
-            return 'No balance: You do not have enough overtime balance to file this offset request.';
+            const offsetPending = parseHoursValue(balances?.overtime_pending_hours);
+            const offsetPendingNote = offsetPending > 0
+                ? ` ${formatHoursAsHhMm(offsetPending)} hour(s) of your overtime balance are on hold for your pending Offset request(s).`
+                : '';
+            return `No balance: You do not have enough overtime balance to file this offset request.${offsetPendingNote}`;
         }
-        return 'No balance: You do not have remaining balance for the selected request type.';
+        return `No balance: You do not have remaining balance for the selected request type.${type === 'leave_credits_convert_to_cash' ? leavePendingNote : ''}`;
     }
 
     function updateNoBalancePrompt() {
@@ -826,6 +902,7 @@
         if (!endDateInput.value || isParentalLeaveType(typeSelect.value)) {
             syncEndDateMin();
         }
+        applyAutoParentalEndDate();
         renderOvertimeSpecificDates();
         updateNoBalancePrompt();
     });
@@ -834,6 +911,8 @@
     endDateInput.addEventListener('change', renderOvertimeSpecificDates);
 
     function updateRequestTypeSections() {
+        releaseAutoParentalEndDate();
+
         if (typeSelect.value === 'travel') {
             // Travel: only today or past (no future dates for employees)
             startDateInput.removeAttribute('min');
@@ -1026,6 +1105,7 @@
         }
 
         syncEndDateMin();
+        applyAutoParentalEndDate();
         renderOvertimeSpecificDates();
 
         @if(isset($balances['work_from_home']))

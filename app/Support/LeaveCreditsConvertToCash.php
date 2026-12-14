@@ -8,6 +8,10 @@ use App\Models\User;
 /**
  * Leave Credits Convert to Cash — employee filing (no dates; days amount only).
  *
+ * Effect of an approved request: deduct Leave Credits only. It must never add time to
+ * the DTR, mark a day as on leave, or appear as a leave day on calendars / time reports.
+ * The stored start/end date is the filing date, used only for Leave Credit year tracking.
+ *
  * Available when the employee has remaining leave credits (auto), or when an admin
  * manually enables it. Filing still requires remaining credits.
  */

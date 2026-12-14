@@ -197,6 +197,33 @@ class LeaveRequest extends Model
         ];
     }
 
+    /**
+     * Request types that do not cover any calendar day.
+     *
+     * Leave Credits Convert to Cash has no leave dates: its start/end date only hold the filing date
+     * (kept for Leave Credit year tracking). It deducts Leave Credits but must never be placed on the
+     * DTR, add hours to a day, or mark a day as on leave.
+     *
+     * @return list<string>
+     */
+    public static function typesWithoutCalendarDays(): array
+    {
+        return [\App\Support\LeaveCreditsConvertToCash::TYPE];
+    }
+
+    public static function typeCoversCalendarDays(?string $type): bool
+    {
+        return ! in_array($type, self::typesWithoutCalendarDays(), true);
+    }
+
+    /**
+     * Requests that occupy real calendar days (use when spreading requests across DTR / time report dates).
+     */
+    public function scopeCoveringCalendarDays(Builder $query): Builder
+    {
+        return $query->whereNotIn('type', self::typesWithoutCalendarDays());
+    }
+
     public const OVERTIME_LOOKBACK_DAYS_DEFAULT = 7;
 
     public const OVERTIME_LOOKBACK_DAYS_TRAVEL_TIME = 30;
@@ -665,6 +692,15 @@ class LeaveRequest extends Model
             return \App\Support\LeaveCreditsConvertToCash::daysForRequest($this);
         }
 
+        // Paternity Leave counts working days only (weekends inside the range are not leave days).
+        if (\App\Support\ParentalLeave::countsWeekdaysOnly($this->type) && $this->start_date) {
+            return \App\Support\ParentalLeave::requestedDays(
+                $this->start_date->toDateString(),
+                $this->end_date?->toDateString(),
+                $this->type
+            );
+        }
+
         if (! $this->end_date) {
             return 1;
         }
@@ -856,6 +892,25 @@ class LeaveRequest extends Model
         }
 
         return (float) ($this->days * 8);
+    }
+
+    /**
+     * Overtime hours held by the user's pending Offset requests (awaiting review or resubmission).
+     * Nothing is deducted until approval, but held hours cannot be used to file another Offset;
+     * the hold is released when the request is rejected or deleted.
+     */
+    public static function pendingOffsetHoursForUser(int $userId, ?int $excludeLeaveRequestId = null): float
+    {
+        $query = self::query()
+            ->where('user_id', $userId)
+            ->where('type', 'offset')
+            ->where('status', 'pending');
+
+        if ($excludeLeaveRequestId !== null) {
+            $query->where('id', '!=', $excludeLeaveRequestId);
+        }
+
+        return (float) $query->get()->sum('offset_hours_needed');
     }
 
     /**
