@@ -171,11 +171,11 @@
                                  x-transition:leave="transition ease-in duration-75"
                                  x-transition:leave-start="opacity-100 scale-100"
                                  x-transition:leave-end="opacity-0 scale-95"
-                                 class="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1rem))] bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                                 class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                                 <div class="p-4 border-b border-gray-200">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="text-lg font-semibold text-gray-900">Notifications</h3>
-                                        <button @click="markAllAsRead()" class="text-sm text-indigo-600 hover:text-indigo-800">Mark all read</button>
+                                    <div class="flex items-center justify-between gap-3">
+                                        <h3 class="min-w-0 truncate text-lg font-semibold text-gray-900">Notifications</h3>
+                                        <button type="button" @click="markAllAsRead()" class="shrink-0 whitespace-nowrap text-sm font-medium text-indigo-600 hover:text-indigo-800">Mark all read</button>
                                     </div>
                                 </div>
                                 <div class="max-h-96 overflow-y-auto">
@@ -200,8 +200,8 @@
                                         </div>
                                     </template>
                                 </div>
-                                <div class="p-4 border-t border-gray-200">
-                                    <a href="{{ url('/admin/notifications') }}" class="text-sm text-indigo-600 hover:text-indigo-800">View all notifications</a>
+                                <div class="p-3 border-t border-gray-200 text-center">
+                                    <a href="{{ url('/admin/notifications') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">View all notifications</a>
                                 </div>
                             </div>
                         </div>

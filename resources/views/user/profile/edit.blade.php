@@ -3,8 +3,8 @@
 @section('page-title', 'Edit Profile')
 
 @section('content')
-{{-- !overflow-x-visible: the shell normally clips overflow, which would stop the Save bar below from sticking to the page scroll area. --}}
-<x-user-page-shell fluid class="space-y-4 sm:space-y-5 !overflow-x-visible">
+{{-- overflow-x-clip: clips wide content without breaking position:sticky (unlike overflow-x-hidden). --}}
+<x-user-page-shell fluid class="profile-edit-page space-y-4 sm:space-y-5 !overflow-x-clip">
     <x-user-page-header title="Edit Profile" subtitle="Update your profile information and photos">
         <x-slot:icon>
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -317,38 +317,37 @@
                 @endif
             </div>
         </div>
-    </form>
 
-    {{--
-        Save bar for the profile form. position: sticky keeps it docked at the bottom of the page
-        scroll area while the form scrolls; at the end of the form it settles above "Change Password".
-        Extra right padding on small screens keeps the buttons clear of the floating chat button.
-    --}}
-    <div class="sticky bottom-3 z-20">
-        <div class="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white/95 py-3 pl-4 shadow-lg ring-1 ring-slate-900/5 backdrop-blur sm:pl-5 {{ auth()->user()->isAdmin() ? 'pr-4 sm:pr-5' : 'pr-16 lg:pr-5' }}">
-            <p class="hidden min-w-0 flex-1 text-sm text-slate-500 md:block">
-                Photos and personal details are applied when you save.
-            </p>
-            <div class="flex flex-1 items-center gap-3 md:flex-none">
-                <x-user-btn-secondary href="{{ url('/profile') }}" class="shrink-0">
-                    Cancel
-                </x-user-btn-secondary>
-                <x-user-btn-primary tag="button" type="submit" form="profile-form" id="save-profile-btn" class="flex-1 whitespace-nowrap md:flex-none">
-                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    Save Changes
-                </x-user-btn-primary>
+        {{--
+            Docked to the bottom of the main scroll area while editing.
+            Lives inside the profile form so it reads as the form footer (above Change Password).
+        --}}
+        <div class="profile-edit-save-bar sticky bottom-3 z-20 mt-4 sm:mt-5">
+            <div class="flex flex-col-reverse gap-3 rounded-xl border border-slate-200/90 bg-white/95 px-4 py-3 shadow-lg ring-1 ring-slate-900/5 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-5 {{ auth()->user()->isAdmin() ? '' : 'max-lg:pr-16' }}">
+                <p class="min-w-0 text-center text-sm text-slate-500 sm:flex-1 sm:text-left">
+                    Photos and personal details are applied when you save.
+                </p>
+                <div class="flex shrink-0 items-center justify-end gap-3">
+                    <x-user-btn-secondary href="{{ url('/profile') }}" class="!w-auto shrink-0">
+                        Cancel
+                    </x-user-btn-secondary>
+                    <x-user-btn-primary tag="button" type="submit" id="save-profile-btn" class="!w-auto shrink-0 whitespace-nowrap">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        Save Changes
+                    </x-user-btn-primary>
+                </div>
             </div>
         </div>
-    </div>
+    </form>
 
     <!-- Change Password Section - Separate Form -->
     <x-user-panel title="Change Password" subtitle="Enter your current password, then choose a new one.">
         <form id="password-form" action="{{ url('/profile/password/change') }}" method="POST" class="space-y-5">
             @csrf
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
-                <div>
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <div class="min-w-0">
                     <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
                     <input type="password"
                            id="current_password"
@@ -361,7 +360,7 @@
                     @enderror
                 </div>
 
-                <div>
+                <div class="min-w-0">
                     <label for="new_password" class="block text-sm font-medium text-gray-700 mb-2">New Password</label>
                     <input type="password"
                            id="new_password"
@@ -375,7 +374,7 @@
                     @enderror
                 </div>
 
-                <div>
+                <div class="min-w-0 sm:col-span-2 xl:col-span-1">
                     <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
                     <input type="password"
                            id="new_password_confirmation"
@@ -386,8 +385,8 @@
                 </div>
             </div>
 
-            <div class="flex justify-end">
-                <x-user-btn-primary tag="button" type="submit">
+            <div class="flex justify-end border-t border-slate-100 pt-4">
+                <x-user-btn-primary tag="button" type="submit" class="!w-auto">
                     <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
                     </svg>

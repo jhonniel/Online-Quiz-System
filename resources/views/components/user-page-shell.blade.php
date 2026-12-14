@@ -14,6 +14,6 @@
         : '';
 @endphp
 
-<div {{ $attributes->merge(['class' => trim($widthClass.' '.$fluidGutter.' mx-auto flex min-h-0 min-w-0 max-w-full flex-col gap-4 overflow-x-hidden sm:gap-5')]) }}>
+<div {{ $attributes->merge(['class' => trim($widthClass.' '.$fluidGutter.' mx-auto flex min-h-0 min-w-0 max-w-full flex-col gap-4 overflow-x-clip sm:gap-5')]) }}>
     {{ $slot }}
 </div>

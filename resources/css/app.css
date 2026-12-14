@@ -454,6 +454,15 @@
         background-color: #111827;
     }
 
+    /* Keep the rail height-bound so the profile footer can stay pinned. */
+    [data-user-sidebar] {
+        min-height: 0;
+    }
+
+    .user-sidebar-profile {
+        flex-shrink: 0;
+    }
+
     .user-sidebar nav {
         @apply px-2 py-4;
     }
@@ -462,6 +471,7 @@
     .user-sidebar-scroll {
         scrollbar-width: thin;
         scrollbar-color: #4b5563 transparent;
+        min-height: 0;
     }
 
     .user-sidebar-scroll::-webkit-scrollbar {
@@ -593,6 +603,20 @@
 
     .user-portal-main-flow {
         @apply min-w-0 max-w-full overflow-x-hidden;
+    }
+
+    /*
+     * Profile edit: keep the Save bar docked to the main scrollport.
+     * overflow-x-clip avoids the sticky-breaking effect of overflow-x-hidden on the page shell.
+     */
+    .profile-edit-page {
+        overflow-x: clip;
+    }
+
+    .profile-edit-save-bar {
+        position: sticky;
+        bottom: 0.75rem;
+        z-index: 20;
     }
 
     .user-portal-main-flow img,
