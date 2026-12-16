@@ -94,8 +94,8 @@
                     </div>
 
                     <div class="space-y-1">
-                        <label for="student_create_reason" class="block text-xs font-medium text-gray-700">Reason (optional)</label>
-                        <textarea name="reason" id="student_create_reason" rows="2" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Add brief notes"></textarea>
+                        <label for="student_create_reason" class="block text-xs font-medium text-gray-700">Reason @if(auth()->user()->isSuperAdmin())<span class="text-gray-400">(optional)</span>@else<span class="text-red-500">*</span>@endif</label>
+                        <textarea name="reason" id="student_create_reason" rows="2" @unless(auth()->user()->isSuperAdmin()) required @endunless class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Add brief notes"></textarea>
                     </div>
                     <div class="space-y-1">
                         <label for="student_supporting_documents" class="block text-xs font-medium text-gray-700">Supporting Document(s) <span class="text-gray-400">(optional)</span></label>

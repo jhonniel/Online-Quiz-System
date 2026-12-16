@@ -10,6 +10,7 @@ use App\Models\Dtr;
 use App\Models\DtrDeficit;
 use App\Models\LeaveBalance;
 use App\Support\DocumentExportPdfBranding;
+use App\Support\LeaveRequestReasonRequirement;
 use App\Support\LeaveRequestSignatoryAssets;
 use App\Support\LeaveRequestSignatorySettings;
 use App\Support\WorkFromHomeQuota;
@@ -1549,7 +1550,7 @@ class LeaveRequestController extends Controller
             'type' => ['required', Rule::in($allowedTypes)],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'reason' => ['required_if:type,travel', 'nullable', 'string', 'max:1000'],
+            'reason' => LeaveRequestReasonRequirement::validationRules((string) $request->input('type'), $user),
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
             // Admin filing: overtime details are optional; fill in later on the request if needed.
             'overtime_hours' => ['nullable', 'regex:/^\d{1,4}:\d{2}$/'],
@@ -1562,7 +1563,18 @@ class LeaveRequestController extends Controller
             'offset_hours' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
             'supporting_documents' => ['nullable', 'array', 'max:5'],
             'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'reason.required' => LeaveRequestReasonRequirement::requiredMessage((string) $request->input('type')),
         ]);
+
+        if (
+            LeaveRequestReasonRequirement::isRequired((string) $validated['type'], $user)
+            && trim((string) ($validated['reason'] ?? '')) === ''
+        ) {
+            return redirect()->back()
+                ->withErrors(['reason' => LeaveRequestReasonRequirement::requiredMessage((string) $validated['type'])])
+                ->withInput();
+        }
 
         if ($validated['type'] === 'offset') {
             $offsetText = trim((string) ($validated['offset_hours'] ?? ''));
@@ -2520,10 +2532,21 @@ class LeaveRequestController extends Controller
             'type' => ['required', Rule::in(['additional_time', 'absent', 'other'])],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'reason' => ['nullable', 'string', 'max:1000'],
+            'reason' => LeaveRequestReasonRequirement::validationRules((string) $request->input('type'), $user),
             'supporting_documents' => ['nullable', 'array', 'max:5'],
             'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ], [
+            'reason.required' => LeaveRequestReasonRequirement::requiredMessage((string) $request->input('type')),
         ]);
+
+        if (
+            LeaveRequestReasonRequirement::isRequired((string) $validated['type'], $user)
+            && trim((string) ($validated['reason'] ?? '')) === ''
+        ) {
+            return redirect()->back()
+                ->withErrors(['reason' => LeaveRequestReasonRequirement::requiredMessage((string) $validated['type'])])
+                ->withInput();
+        }
 
         $typeInput = $validated['type'];
         // Allow past dates only for student additional_time; others must be today or future

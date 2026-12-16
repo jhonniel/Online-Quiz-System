@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Rules\ClickUpTasksUrlsOnly;
 use App\Services\MailConfigService;
 use App\Support\FileStreamResponse;
+use App\Support\LeaveRequestReasonRequirement;
 use App\Support\LeaveRequestSignatorySettings;
 use App\Support\TimeRequestOvertimeLeaveImport;
 use App\Support\WorkFromHomeQuota;
@@ -324,7 +325,7 @@ class LeaveRequestController extends Controller
             'type' => ['required', 'in:'.implode(',', $allowedTypes)],
             'start_date' => $startDateRules,
             'end_date' => $endDateRules,
-            'reason' => 'required_if:type,travel|nullable|string|max:1000',
+            'reason' => LeaveRequestReasonRequirement::validationRules((string) $typeInput, $user),
             'supporting_documents' => ['nullable', 'array', 'max:5'],
             'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'overtime_hours' => [
@@ -382,6 +383,7 @@ class LeaveRequestController extends Controller
             ],
         ], array_merge($this->structuredHoursValidationMessages($hoursLabel), [
             'start_date.after' => 'Work From Home must be filed at least 24 hours in advance. You cannot file for today. The earliest start date is tomorrow.',
+            'reason.required' => LeaveRequestReasonRequirement::requiredMessage((string) $typeInput),
         ]));
 
         // Only employees can file travel; reject if someone bypasses the form
@@ -433,7 +435,7 @@ class LeaveRequestController extends Controller
             return redirect()->back()->withErrors($parentalLeaveError)->withInput();
         }
 
-        $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated);
+        $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated, $user);
         if ($requestTypeInputValidationError !== null) {
             return redirect()->back()->withErrors($requestTypeInputValidationError)->withInput();
         }
@@ -1185,7 +1187,7 @@ class LeaveRequestController extends Controller
             'type' => ['required', 'in:'.implode(',', $allowedTypes)],
             'start_date' => $startDateRules,
             'end_date' => $endDateRules,
-            'reason' => 'required_if:type,travel|nullable|string|max:1000',
+            'reason' => LeaveRequestReasonRequirement::validationRules((string) $typeInput, $user),
             'supporting_documents' => ['nullable', 'array', 'max:5'],
             'supporting_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'overtime_hours' => [
@@ -1236,6 +1238,7 @@ class LeaveRequestController extends Controller
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
         ], array_merge($this->structuredHoursValidationMessages($hoursLabel), [
             'start_date.after' => 'Work From Home must be filed at least 24 hours in advance. You cannot file for today. The earliest start date is tomorrow.',
+            'reason.required' => LeaveRequestReasonRequirement::requiredMessage((string) $typeInput),
         ]));
 
         if ($validated['type'] === 'travel' && $user->role !== 'employee') {
@@ -1284,7 +1287,7 @@ class LeaveRequestController extends Controller
             return redirect()->back()->withErrors($parentalLeaveError)->withInput();
         }
 
-        $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated);
+        $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated, $user);
         if ($requestTypeInputValidationError !== null) {
             return redirect()->back()->withErrors($requestTypeInputValidationError)->withInput();
         }
@@ -1923,7 +1926,7 @@ class LeaveRequestController extends Controller
      * @param  array<string, mixed>  $validated
      * @return array<string, string>|null
      */
-    private function validateRequestTypeInputData(array $validated): ?array
+    private function validateRequestTypeInputData(array $validated, ?User $filer = null): ?array
     {
         $type = (string) ($validated['type'] ?? '');
 
@@ -1939,12 +1942,11 @@ class LeaveRequestController extends Controller
             }
         }
 
-        if ($type === 'travel') {
-            $location = trim((string) ($validated['reason'] ?? ''));
-            if ($location === '') {
-                return ['reason' => 'Location of travel is required for Travel requests.'];
-            }
+        if (LeaveRequestReasonRequirement::isRequired($type, $filer) && trim((string) ($validated['reason'] ?? '')) === '') {
+            return ['reason' => LeaveRequestReasonRequirement::requiredMessage($type)];
+        }
 
+        if ($type === 'travel') {
             $travelHours = (float) ($validated['travel_hours'] ?? 8.0);
             if ($travelHours <= 0) {
                 return ['travel_hours' => 'Travel hours must be greater than 0.'];

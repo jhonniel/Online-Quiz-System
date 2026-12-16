@@ -171,13 +171,13 @@
                     <!-- Reason (label/required change to "Location of travel" when type = Travel) -->
                     <div id="reason-field">
                         <label for="reason" class="block text-sm font-medium text-gray-700 mb-2">
-                            <span id="reason-label-text">Reason</span> <span id="reason-required-span" class="text-gray-400">(Optional)</span>
+                            <span id="reason-label-text">Reason</span> <span id="reason-required-span" class="{{ auth()->user()->isSuperAdmin() ? 'text-gray-400' : 'text-red-500' }}">{{ auth()->user()->isSuperAdmin() ? '(Optional)' : '*' }}</span>
                         </label>
                         <textarea name="reason" id="reason" rows="4"
                                   placeholder="Please provide a reason for this request..."
                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">{{ old('reason') }}</textarea>
                         <p class="mt-1 text-xs text-gray-500" id="reason-help">
-                            Provide additional details about your request. For <strong>Additional Time</strong>, if provided, this will appear as additional explanation. If not provided, it will be left blank.
+                            Required for this request, except Maternity Leave, Paternity Leave, and Leave Credits Convert to Cash.
                         </p>
                         <p class="mt-1 text-xs text-gray-500 hidden" id="reason-travel-help">
                             Enter the location or destination of your travel.
@@ -443,6 +443,34 @@
     const travelSection = document.getElementById('travel-section');
     const travelAdditionalTimeNotice = document.getElementById('travel-additional-time-notice');
     const isStudent = @json(auth()->user()->role === 'student');
+    const reasonOptionalTypes = @json(\App\Support\LeaveRequestReasonRequirement::optionalTypes());
+    const canBypassReasonRequirement = @json(auth()->user()->isSuperAdmin());
+    function isReasonRequiredForType(type) {
+        if (canBypassReasonRequirement || !type) {
+            return false;
+        }
+        return !reasonOptionalTypes.includes(type);
+    }
+    function syncReasonRequiredUi(type) {
+        const required = isReasonRequiredForType(type);
+        const reasonRequiredSpan = document.getElementById('reason-required-span');
+        const reasonInput = document.getElementById('reason');
+        if (reasonRequiredSpan) {
+            if (required) {
+                reasonRequiredSpan.classList.remove('text-gray-400');
+                reasonRequiredSpan.classList.add('text-red-500');
+                reasonRequiredSpan.textContent = '*';
+            } else {
+                reasonRequiredSpan.classList.add('text-gray-400');
+                reasonRequiredSpan.classList.remove('text-red-500');
+                reasonRequiredSpan.textContent = '(Optional)';
+            }
+        }
+        if (reasonInput) {
+            reasonInput.required = required;
+        }
+        return required;
+    }
     const overtimeSpecificDatesContainer = document.getElementById('overtime-specific-dates-container');
     const overtimeSpecificDatesWrap = document.getElementById('overtime-specific-dates-wrap');
     const overtimeWorkTypeField = document.getElementById('overtime-work-type-field');
@@ -1076,20 +1104,17 @@
 
         // For Travel: "Location of travel" required; hide Supporting Document
         const reasonLabelText = document.getElementById('reason-label-text');
-        const reasonRequiredSpan = document.getElementById('reason-required-span');
         const reasonInput = document.getElementById('reason');
         const reasonHelp = document.getElementById('reason-help');
         const reasonTravelHelp = document.getElementById('reason-travel-help');
         if (typeSelect.value === 'travel') {
             if (reasonLabelText) reasonLabelText.textContent = 'Location of travel ';
-            if (reasonRequiredSpan) { reasonRequiredSpan.classList.remove('text-gray-400'); reasonRequiredSpan.classList.add('text-red-500'); reasonRequiredSpan.textContent = '*'; }
             if (reasonHelp) reasonHelp.classList.add('hidden');
             if (reasonTravelHelp) reasonTravelHelp.classList.remove('hidden');
             if (reasonInput) reasonInput.placeholder = 'Enter location or destination of travel...';
             if (supportingSection) supportingSection.classList.add('hidden');
         } else {
             if (reasonLabelText) reasonLabelText.textContent = 'Reason ';
-            if (reasonRequiredSpan) { reasonRequiredSpan.classList.add('text-gray-400'); reasonRequiredSpan.classList.remove('text-red-500'); reasonRequiredSpan.textContent = '(Optional)'; }
             if (reasonHelp) reasonHelp.classList.remove('hidden');
             if (reasonTravelHelp) reasonTravelHelp.classList.add('hidden');
             if (reasonInput) reasonInput.placeholder = 'Please provide a reason for this request...';
@@ -1194,9 +1219,7 @@
             supportingInput.required = (structured && !travelOvertime && type !== 'travel') || isParentalLeaveType(type);
         }
 
-        if (reasonInput) {
-            reasonInput.required = type === 'travel';
-        }
+        syncReasonRequiredUi(type);
 
         if (wfhMode) wfhMode.required = type === 'work_from_home';
         if (wfhAddress) wfhAddress.required = type === 'work_from_home';

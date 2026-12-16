@@ -211,9 +211,9 @@
                         </div>
                     </div>
                     <div class="space-y-1" id="admin_reason_wrap">
-                        <label for="create_reason" class="block text-xs font-medium text-gray-700"><span id="admin_reason_label">Reason</span> <span id="admin_reason_optional" class="text-gray-400">(optional)</span></label>
+                        <label for="create_reason" class="block text-xs font-medium text-gray-700"><span id="admin_reason_label">Reason</span> <span id="admin_reason_optional" class="{{ auth()->user()->isSuperAdmin() ? 'text-gray-400' : 'text-red-500' }}">{{ auth()->user()->isSuperAdmin() ? '(optional)' : '*' }}</span></label>
                         <textarea name="reason" id="create_reason" rows="2" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Add brief notes">{{ old('reason') }}</textarea>
-                        <p class="text-[10px] text-gray-500 hidden" id="admin_travel_reason_help">For Travel, enter location / destination (required).</p>
+                        <p class="text-[10px] text-gray-500 hidden" id="admin_travel_reason_help">For Travel, enter location / destination.</p>
                     </div>
                     <div class="space-y-1">
                         <label for="admin_supporting_documents" class="block text-xs font-medium text-gray-700">
@@ -628,9 +628,23 @@ function handleLeaveTypeChange(selectElement) {
     if (supportingInput) supportingInput.required = false;
     if (supportingOptional) supportingOptional.classList.remove('hidden');
     if (supportingRequired) supportingRequired.classList.add('hidden');
-    if (createReason) createReason.required = false;
+    const adminReasonOptionalTypes = @json(\App\Support\LeaveRequestReasonRequirement::optionalTypes());
+    const adminCanBypassReason = @json(auth()->user()->isSuperAdmin());
+    const reasonRequired = !adminCanBypassReason && !!v && !adminReasonOptionalTypes.includes(v);
+    if (createReason) createReason.required = reasonRequired;
     if (reasonLabel) reasonLabel.textContent = 'Reason';
-    if (reasonOptional) reasonOptional.classList.remove('hidden');
+    if (reasonOptional) {
+        reasonOptional.classList.remove('hidden');
+        if (reasonRequired) {
+            reasonOptional.classList.remove('text-gray-400');
+            reasonOptional.classList.add('text-red-500');
+            reasonOptional.textContent = '*';
+        } else {
+            reasonOptional.classList.add('text-gray-400');
+            reasonOptional.classList.remove('text-red-500');
+            reasonOptional.textContent = '(optional)';
+        }
+    }
     if (travelReasonHelp) travelReasonHelp.classList.add('hidden');
 
     if (v === 'travel') {
@@ -639,9 +653,7 @@ function handleLeaveTypeChange(selectElement) {
         formHelpText.classList.add('hidden');
         travelHelpText.classList.remove('hidden');
         if (reasonLabel) reasonLabel.textContent = 'Location of travel';
-        if (reasonOptional) reasonOptional.classList.add('hidden');
         if (travelReasonHelp) travelReasonHelp.classList.remove('hidden');
-        if (createReason) createReason.required = true;
     } else {
         travelHoursInput.required = false;
         formHelpText.classList.remove('hidden');
