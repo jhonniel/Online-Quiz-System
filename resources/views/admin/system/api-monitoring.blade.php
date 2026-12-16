@@ -108,7 +108,7 @@
                         <li>Grant File Storage CRUD and any other APIs the other system should use, then click <strong>Save Allowed APIs</strong>.</li>
                     </ol>
                     <p class="text-xs text-gray-600">Auth: <span class="font-mono">X-API-Key: your_key</span> or <span class="font-mono">Authorization: Bearer your_key</span></p>
-                    <p class="text-xs text-gray-600">File Storage uses public <span class="font-mono">uuid</span> values, for example <span class="font-mono">GET /api/file-storage?folder_uuid=...</span>, <span class="font-mono">POST /api/file-storage</span> (upload), <span class="font-mono">POST /api/file-storage/folders</span>, <span class="font-mono">PUT /api/file-storage/{uuid}</span>, <span class="font-mono">DELETE /api/file-storage/{uuid}</span>.</p>
+                    <p class="text-xs text-gray-600">File Storage uses public <span class="font-mono">uuid</span> values, for example <span class="font-mono">GET /api/file-storage?folder_uuid=...</span>, <span class="font-mono">POST /api/file-storage</span> (upload), <span class="font-mono">POST /api/file-storage/folders</span>, <span class="font-mono">PUT /api/file-storage/{uuid}</span>, <span class="font-mono">DELETE /api/file-storage/{uuid}</span>, <span class="font-mono">PUT /api/file-storage/{uuid}/public</span>, and <span class="font-mono">POST /api/file-storage/{uuid}/share</span>. Share users are identified by email.</p>
                 </div>
 
                 <form method="POST" action="{{ url('/admin/system/api-monitoring/external-allowed-apis') }}" class="rounded-lg border border-gray-200 p-3 space-y-3">
@@ -127,7 +127,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <p class="text-xs font-semibold text-indigo-900">File Storage CRUD</p>
-                                <p class="text-[11px] text-indigo-700">Grant list, upload, folder create, update, download, and delete to another system.</p>
+                                <p class="text-[11px] text-indigo-700">Grant list, upload, folder create, update, download, delete, share, and public link to another system.</p>
                             </div>
                             @if(!empty($fileStorageExternalRouteKeys))
                                 <button type="button"

@@ -128,6 +128,90 @@ class ExternalFileStorageController extends Controller
         return $this->fileStorage->download($this->fileStorage->findByUuid($uuid));
     }
 
+    public function shareUsers(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'users' => $this->fileStorage->searchShareUsers((string) ($validated['search'] ?? '')),
+            ],
+        ]);
+    }
+
+    public function shareDetails(string $uuid): JsonResponse
+    {
+        $file = $this->fileStorage->findByUuid($uuid);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->fileStorage->shareDetails($file),
+        ]);
+    }
+
+    public function updatePublic(Request $request, string $uuid): JsonResponse
+    {
+        $validated = $request->validate([
+            'is_public' => ['required', 'boolean'],
+        ]);
+
+        $file = $this->fileStorage->setPublic(
+            $this->fileStorage->findByUuid($uuid),
+            (bool) $validated['is_public']
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $file->is_public
+                ? 'Public link enabled. Anyone with the link can view without logging in.'
+                : 'Public link disabled.',
+            'data' => $this->fileStorage->shareDetails($file),
+        ]);
+    }
+
+    public function share(Request $request, string $uuid): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:191'],
+            'can_view' => ['sometimes', 'boolean'],
+            'can_upload' => ['sometimes', 'boolean'],
+        ]);
+
+        $file = $this->fileStorage->findByUuid($uuid);
+        $this->fileStorage->shareWithEmail(
+            $file,
+            $validated['email'],
+            (bool) ($validated['can_view'] ?? true),
+            (bool) ($validated['can_upload'] ?? false),
+            $this->ownerId($request)
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => ucfirst($file->type).' shared successfully.',
+            'data' => $this->fileStorage->shareDetails($file->refresh()),
+        ]);
+    }
+
+    public function unshare(Request $request, string $uuid): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:191'],
+        ]);
+
+        $file = $this->fileStorage->findByUuid($uuid);
+        $this->fileStorage->unshareEmail($file, $validated['email']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sharing permission removed successfully.',
+            'data' => $this->fileStorage->shareDetails($file->refresh()),
+        ]);
+    }
+
     private function ownerId(Request $request): int
     {
         $apiKey = $request->attributes->get('external_api_key');

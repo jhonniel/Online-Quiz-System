@@ -117,6 +117,86 @@ class ExternalFileStorageApiTest extends TestCase
             ->assertOk();
     }
 
+    public function test_granted_external_system_can_share_and_publish_file_storage_items(): void
+    {
+        Setting::set('external_api_enabled', 'enabled', 'text');
+        Setting::set(ExternalApiAccess::SETTING_KEY, $this->fileStorageRouteKeys(), 'json');
+
+        $colleague = User::factory()->create([
+            'name' => 'Daniel Reyes',
+            'email' => 'daniel@infosoft.ph',
+        ]);
+
+        $folderUuid = $this->withApiKey()
+            ->postJson('/api/file-storage/folders', ['name' => 'Shared specs'])
+            ->assertCreated()
+            ->json('data.uuid');
+
+        $this->withApiKey()
+            ->getJson('/api/file-storage/users?search=daniel')
+            ->assertOk()
+            ->assertJsonPath('data.users.0.email', 'daniel@infosoft.ph')
+            ->assertJsonMissingPath('data.users.0.id');
+
+        $this->withApiKey()
+            ->putJson('/api/file-storage/'.$folderUuid.'/public', ['is_public' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_public', true)
+            ->assertJsonPath('data.public_url', url('/shared/files/'.$folderUuid));
+
+        $this->withApiKey()
+            ->postJson('/api/file-storage/'.$folderUuid.'/share', [
+                'email' => 'Daniel@infosoft.ph',
+                'can_view' => true,
+                'can_upload' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.users.0.email', 'daniel@infosoft.ph')
+            ->assertJsonPath('data.users.0.can_upload', true)
+            ->assertJsonMissingPath('data.users.0.id');
+
+        $this->assertDatabaseHas('file_user_permissions', [
+            'user_id' => $colleague->id,
+            'can_view' => 1,
+            'can_upload' => 1,
+        ]);
+
+        $this->withApiKey()
+            ->deleteJson('/api/file-storage/'.$folderUuid.'/share?email=daniel@infosoft.ph')
+            ->assertOk()
+            ->assertJsonPath('data.users', []);
+
+        $this->withApiKey()
+            ->putJson('/api/file-storage/'.$folderUuid.'/public', ['is_public' => false])
+            ->assertOk()
+            ->assertJsonPath('data.is_public', false);
+
+        $this->withApiKey()
+            ->postJson('/api/file-storage/'.$folderUuid.'/share', [
+                'email' => 'missing@infosoft.ph',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_share_routes_are_denied_until_admin_grants_access(): void
+    {
+        Setting::set('external_api_enabled', 'enabled', 'text');
+        Setting::set(ExternalApiAccess::SETTING_KEY, [
+            'GET api/file-storage',
+            'POST api/file-storage/folders',
+        ], 'json');
+
+        $folderUuid = $this->withApiKey()
+            ->postJson('/api/file-storage/folders', ['name' => 'Private'])
+            ->assertCreated()
+            ->json('data.uuid');
+
+        $this->withApiKey()
+            ->getJson('/api/file-storage/'.$folderUuid.'/share')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'API_ACCESS_NOT_GRANTED');
+    }
+
     public function test_monitoring_ping_still_works_without_file_storage_grant(): void
     {
         Setting::set('external_api_enabled', 'enabled', 'text');
@@ -140,6 +220,11 @@ class ExternalFileStorageApiTest extends TestCase
             'PUT api/file-storage/{uuid}',
             'DELETE api/file-storage/{uuid}',
             'GET api/file-storage/{uuid}/download',
+            'GET api/file-storage/users',
+            'GET api/file-storage/{uuid}/share',
+            'PUT api/file-storage/{uuid}/public',
+            'POST api/file-storage/{uuid}/share',
+            'DELETE api/file-storage/{uuid}/share',
         ];
     }
 

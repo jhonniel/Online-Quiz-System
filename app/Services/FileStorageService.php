@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\File;
+use App\Models\User;
 use App\Support\FileStorageSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -139,6 +140,93 @@ class FileStorageService
         DB::transaction(function () use ($file) {
             $this->deleteRecursive($file);
         });
+    }
+
+    /**
+     * @return array<int, array{name: string, email: string}>
+     */
+    public function searchShareUsers(string $search, int $limit = 20): array
+    {
+        $search = trim($search);
+        $query = User::query()->orderBy('name');
+
+        if ($search !== '') {
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(function ($inner) use ($like) {
+                $inner->where('name', 'like', $like)->orWhere('email', 'like', $like);
+            });
+        }
+
+        return $query
+            ->limit($limit)
+            ->get(['name', 'email'])
+            ->map(fn (User $user) => [
+                'name' => (string) $user->name,
+                'email' => (string) $user->email,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{is_public: bool, public_url: string|null, users: array<int, array{name: string, email: string, can_view: bool, can_upload: bool}>}
+     */
+    public function shareDetails(File $file): array
+    {
+        $users = $file->sharedWith()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $user) => [
+                'name' => (string) $user->name,
+                'email' => (string) $user->email,
+                'can_view' => (bool) $user->pivot->can_view,
+                'can_upload' => (bool) $user->pivot->can_upload,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'is_public' => (bool) $file->is_public,
+            'public_url' => $file->public_share_url,
+            'users' => $users,
+        ];
+    }
+
+    public function setPublic(File $file, bool $isPublic): File
+    {
+        $file->update(['is_public' => $isPublic]);
+
+        return $file->refresh();
+    }
+
+    public function shareWithEmail(File $file, string $email, bool $canView, bool $canUpload, int $grantedBy): void
+    {
+        $user = $this->findUserByEmail($email);
+        $canUpload = $file->isFolder() ? $canUpload : false;
+
+        DB::table('file_user_permissions')->updateOrInsert(
+            [
+                'file_id' => $file->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'can_view' => $canView,
+                'can_upload' => $canUpload,
+                'granted_by' => $grantedBy,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        );
+    }
+
+    public function unshareEmail(File $file, string $email): void
+    {
+        $user = $this->findUserByEmail($email);
+
+        DB::table('file_user_permissions')
+            ->where('file_id', $file->id)
+            ->where('user_id', $user->id)
+            ->delete();
     }
 
     public function download(File $file): StreamedResponse
@@ -348,5 +436,17 @@ class FileStorageService
         @unlink($tempPath);
 
         return $thumbnailPath;
+    }
+
+    private function findUserByEmail(string $email): User
+    {
+        $user = User::query()->whereRaw('LOWER(email) = ?', [strtolower(trim($email))])->first();
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => 'No Infosoft user matches that email.',
+            ]);
+        }
+
+        return $user;
     }
 }

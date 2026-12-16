@@ -19,6 +19,20 @@ Route::middleware(['external.api.key'])
                 ->name('api.external.file-storage.store');
             Route::post('/folders', [ExternalFileStorageController::class, 'storeFolder'])
                 ->name('api.external.file-storage.folders.store');
+            Route::get('/users', [ExternalFileStorageController::class, 'shareUsers'])
+                ->name('api.external.file-storage.users');
+            Route::get('/{uuid}/share', [ExternalFileStorageController::class, 'shareDetails'])
+                ->whereUuid('uuid')
+                ->name('api.external.file-storage.share.show');
+            Route::put('/{uuid}/public', [ExternalFileStorageController::class, 'updatePublic'])
+                ->whereUuid('uuid')
+                ->name('api.external.file-storage.public.update');
+            Route::post('/{uuid}/share', [ExternalFileStorageController::class, 'share'])
+                ->whereUuid('uuid')
+                ->name('api.external.file-storage.share.store');
+            Route::delete('/{uuid}/share', [ExternalFileStorageController::class, 'unshare'])
+                ->whereUuid('uuid')
+                ->name('api.external.file-storage.share.destroy');
             Route::get('/{uuid}/download', [ExternalFileStorageController::class, 'download'])
                 ->whereUuid('uuid')
                 ->name('api.external.file-storage.download');
