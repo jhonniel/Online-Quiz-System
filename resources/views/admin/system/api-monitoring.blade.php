@@ -78,7 +78,7 @@
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-900">External API Access</h2>
-                        <p class="text-xs text-gray-500">Allow outside projects to request API monitoring data using API keys.</p>
+                        <p class="text-xs text-gray-500">Give other systems an API key, then grant the APIs they may call. File Storage grants let another system create, read, update, and delete files.</p>
                     </div>
                     <form method="POST" action="{{ url('/admin/system/api-monitoring/external-access') }}" class="flex items-center gap-2">
                         @csrf
@@ -93,15 +93,17 @@
                 </div>
 
                 <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
-                    <p class="text-xs font-semibold text-gray-700">External endpoints (GET)</p>
+                    <p class="text-xs font-semibold text-gray-700">External endpoints</p>
                     <p class="text-xs font-mono text-gray-700 break-all">Ping (test key): {{ url('/api/monitoring/ping') }}</p>
                     <p class="text-xs font-mono text-gray-700 break-all">Metrics: {{ url('/api/monitoring/endpoints') }}</p>
+                    <p class="text-xs font-mono text-gray-700 break-all">File Storage: {{ url('/api/file-storage') }}</p>
                     <ol class="text-xs text-gray-600 list-decimal list-inside space-y-1 mt-2">
                         <li>Set <strong>External API Access</strong> to <strong>Enabled</strong> and save.</li>
                         <li>Generate and copy the API key (shown once).</li>
-                        <li>Check endpoints under <strong>Allowed APIs</strong> and click <strong>Save Allowed APIs</strong> (or leave unset to allow all API-like routes).</li>
+                        <li>Grant File Storage CRUD and any other APIs the other system should use, then click <strong>Save Allowed APIs</strong>.</li>
                     </ol>
                     <p class="text-xs text-gray-600">Auth: <span class="font-mono">X-API-Key: your_key</span> or <span class="font-mono">Authorization: Bearer your_key</span></p>
+                    <p class="text-xs text-gray-600">File Storage uses public <span class="font-mono">uuid</span> values, for example <span class="font-mono">GET /api/file-storage?folder_uuid=...</span>, <span class="font-mono">POST /api/file-storage</span> (upload), <span class="font-mono">POST /api/file-storage/folders</span>, <span class="font-mono">PUT /api/file-storage/{uuid}</span>, <span class="font-mono">DELETE /api/file-storage/{uuid}</span>.</p>
                 </div>
 
                 <form method="POST" action="{{ url('/admin/system/api-monitoring/external-allowed-apis') }}" class="rounded-lg border border-gray-200 p-3 space-y-3">
@@ -109,14 +111,49 @@
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <p class="text-xs font-semibold text-gray-700">Allowed APIs for External Access</p>
-                            <p class="text-[11px] text-gray-500">Only checked endpoints will be returned to outside projects.</p>
+                            <p class="text-[11px] text-gray-500">Checked File Storage endpoints can be called by other systems with an API key. Other checked endpoints stay available in the monitoring metrics feed.</p>
                         </div>
                         <button type="submit" class="h-8 inline-flex items-center px-3 rounded-md bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
                             Save Allowed APIs
                         </button>
                     </div>
+
+                    <div class="rounded-md border border-indigo-100 bg-indigo-50/60 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-semibold text-indigo-900">File Storage CRUD</p>
+                                <p class="text-[11px] text-indigo-700">Grant list, upload, folder create, update, download, and delete to another system.</p>
+                            </div>
+                            @if(!empty($fileStorageExternalRouteKeys))
+                                <button type="button"
+                                        id="grant-all-file-storage-btn"
+                                        class="h-8 shrink-0 inline-flex items-center px-3 rounded-md bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+                                    Grant File Storage CRUD
+                                </button>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                            @forelse($fileStorageExternalRouteKeys ?? [] as $routeKey)
+                                <label class="flex items-start gap-2 text-xs text-gray-700">
+                                    <input type="checkbox"
+                                           name="allowed_route_keys[]"
+                                           value="{{ $routeKey }}"
+                                           data-file-storage-grant="1"
+                                           {{ in_array($routeKey, $externalAllowedRouteKeys ?? [], true) ? 'checked' : '' }}
+                                           class="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span class="truncate">{{ $routeKey }}</span>
+                                </label>
+                            @empty
+                                <p class="text-xs text-gray-500">File Storage API endpoints are not registered yet.</p>
+                            @endforelse
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-56 overflow-y-auto border border-gray-100 rounded-md p-2">
-                        @forelse($rows as $row)
+                        @php
+                            $otherGrantRows = collect($grantableRouteRows ?? $rows)->reject(fn ($row) => in_array($row['route_key'], $fileStorageExternalRouteKeys ?? [], true));
+                        @endphp
+                        @forelse($otherGrantRows as $row)
                             <label class="flex items-start gap-2 text-xs text-gray-700">
                                 <input type="checkbox"
                                        name="allowed_route_keys[]"
@@ -126,10 +163,21 @@
                                 <span class="truncate">{{ $row['route_key'] }}</span>
                             </label>
                         @empty
-                            <p class="text-xs text-gray-500">No API endpoints available for selection.</p>
+                            <p class="text-xs text-gray-500">No other API endpoints available for selection.</p>
                         @endforelse
                     </div>
                 </form>
+                <script>
+                    (function () {
+                        const btn = document.getElementById('grant-all-file-storage-btn');
+                        if (!btn) return;
+                        btn.addEventListener('click', function () {
+                            document.querySelectorAll('input[data-file-storage-grant="1"]').forEach(function (input) {
+                                input.checked = true;
+                            });
+                        });
+                    })();
+                </script>
 
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     <form method="POST" action="{{ url('/admin/system/api-monitoring/keys') }}" class="rounded-lg border border-gray-200 p-3 space-y-2">

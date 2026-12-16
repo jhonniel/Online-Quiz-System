@@ -78,6 +78,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'external.api.key' => \App\Http\Middleware\VerifyExternalApiKey::class,
+        'external.api.grant' => \App\Http\Middleware\VerifyExternalApiGrant::class,
         'anonymous.chat.access' => \App\Http\Middleware\EnsureAnonymousChatAccess::class,
     ];
 }

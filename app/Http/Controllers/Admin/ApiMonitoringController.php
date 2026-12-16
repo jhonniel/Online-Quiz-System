@@ -8,6 +8,7 @@ use App\Models\ApiEndpointMetricPoint;
 use App\Models\ExternalApiKey;
 use App\Models\Setting;
 use App\Support\ApiEndpointHealth;
+use App\Support\ExternalApiAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class ApiMonitoringController extends Controller
         }
 
         $rows = $this->buildApiRows($scope);
+        $allRows = $scope === 'all' ? $rows : $this->buildApiRows('all');
 
         return view('admin.system.api-monitoring', [
             'rows' => $rows,
@@ -36,6 +38,8 @@ class ApiMonitoringController extends Controller
             'externalApiKeys' => ExternalApiKey::query()->latest()->get(),
             'newApiKeyPlainText' => session('new_external_api_key') ?: old('generated_api_key'),
             'externalAllowedRouteKeys' => $this->getExternalAllowedRouteKeys(),
+            'fileStorageExternalRouteKeys' => $this->fileStorageExternalRouteKeys($allRows),
+            'grantableRouteRows' => $allRows,
         ]);
     }
 
@@ -81,6 +85,7 @@ class ApiMonitoringController extends Controller
         $plainKey = 'oqs_'.Str::random(48);
         ExternalApiKey::query()->create([
             'name' => $validated['name'],
+            'created_by' => auth()->id(),
             'key_prefix' => substr($plainKey, 0, 12),
             'key_hash' => hash('sha256', $plainKey),
             'is_active' => true,
@@ -120,7 +125,20 @@ class ApiMonitoringController extends Controller
             'Allowed API route keys for external API access'
         );
 
-        return back()->with('success', 'Allowed external APIs updated.');
+        return back()->with('success', 'External API grants updated. Other systems can now call the checked endpoints with an API key.');
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, string>
+     */
+    private function fileStorageExternalRouteKeys(array $rows): array
+    {
+        return collect($rows)
+            ->pluck('route_key')
+            ->filter(fn ($routeKey) => is_string($routeKey) && ExternalApiAccess::isFileStorageRouteKey($routeKey))
+            ->values()
+            ->all();
     }
 
     /**

@@ -15,6 +15,8 @@ class VerifyExternalApiKey
      */
     public function handle(Request $request, Closure $next): mixed
     {
+        $request->headers->set('Accept', 'application/json');
+
         $isEnabled = Setting::get('external_api_enabled', 'disabled') === 'enabled';
         if (! $isEnabled) {
             return new JsonResponse([
@@ -48,6 +50,8 @@ class VerifyExternalApiKey
             'last_used_at' => now(),
             'last_used_ip' => $request->ip(),
         ])->save();
+
+        $request->attributes->set('external_api_key', $apiKey);
 
         return $next($request);
     }
