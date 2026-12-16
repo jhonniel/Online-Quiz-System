@@ -73,7 +73,14 @@ class ApiMonitoringController extends Controller
             'Enable or disable external API access'
         );
 
-        return back()->with('success', 'External API access setting updated.');
+        $enabled = $validated['external_api_enabled'] === 'enabled';
+
+        return back()->with(
+            'success',
+            $enabled
+                ? 'External API access is enabled. Other systems can call granted APIs with a valid API key.'
+                : 'External API access is disabled. Other systems cannot call the APIs until it is enabled again.'
+        );
     }
 
     public function createApiKey(Request $request): RedirectResponse
@@ -125,7 +132,14 @@ class ApiMonitoringController extends Controller
             'Allowed API route keys for external API access'
         );
 
-        return back()->with('success', 'External API grants updated. Other systems can now call the checked endpoints with an API key.');
+        $enabled = Setting::get('external_api_enabled', 'disabled') === 'enabled';
+
+        return back()->with(
+            'success',
+            $enabled
+                ? 'External API grants updated. Other systems can now call the checked endpoints with an API key.'
+                : 'External API grants saved. Set External API Access to Enabled and click Save before other systems can call these APIs.'
+        );
     }
 
     /**

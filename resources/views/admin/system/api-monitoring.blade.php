@@ -75,6 +75,11 @@
                  'initialScope' => $scope ?? 'all',
              ]))">
             <div class="rounded-xl border border-gray-200 p-4 space-y-4">
+                @unless($externalApiEnabled)
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                        External API Access is currently <strong>Disabled</strong>. Other systems will receive <span class="font-mono">EXTERNAL_API_DISABLED</span> until you set this to <strong>Enabled</strong> and click <strong>Save</strong>.
+                    </div>
+                @endunless
                 <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-semibold text-gray-900">External API Access</h2>
