@@ -171,7 +171,7 @@ final class WorkFromHomeQuota
      */
     public static function earliestEmployeeStartDate(?Carbon $asOf = null): Carbon
     {
-        return ($asOf ?? Carbon::now('Asia/Manila'))->copy()->startOfDay()->addDay();
+        return LeaveRequestAdvanceNotice::earliestStartDate($asOf);
     }
 
     /**
@@ -179,15 +179,7 @@ final class WorkFromHomeQuota
      */
     public static function validateEmployeeAdvanceNotice(string $startDate, ?Carbon $asOf = null): ?string
     {
-        $start = Carbon::parse($startDate, 'Asia/Manila')->startOfDay();
-        $earliest = self::earliestEmployeeStartDate($asOf);
-
-        if ($start->lt($earliest)) {
-            return 'Work From Home must be filed at least 24 hours in advance. '
-                .'You cannot file for today. The earliest start date is '.$earliest->toDateString().'.';
-        }
-
-        return null;
+        return LeaveRequestAdvanceNotice::validateEmployeeFiling('work_from_home', $startDate, $asOf);
     }
 
     /**

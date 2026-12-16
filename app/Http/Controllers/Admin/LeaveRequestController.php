@@ -2549,12 +2549,7 @@ class LeaveRequestController extends Controller
         }
 
         $typeInput = $validated['type'];
-        // Allow past dates only for student additional_time; others must be today or future
-        if ($typeInput !== 'additional_time') {
-            $request->validate([
-                'start_date' => ['required', 'date', 'after_or_equal:today'],
-            ]);
-        }
+        // Admins with student leave access may file any date, including past dates.
 
         $startDate = Carbon::parse($validated['start_date']);
         $endDate = $validated['end_date'] ? Carbon::parse($validated['end_date']) : $startDate;

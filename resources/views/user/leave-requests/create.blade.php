@@ -93,6 +93,9 @@
                             @error('start_date')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
+                            <p id="advance-notice-hint" class="mt-1 text-xs text-amber-700 hidden">
+                                Must be filed at least 24 hours before the effective date. Same-day / today requests are not allowed.
+                            </p>
                         </div>
 
                         <div>
@@ -496,6 +499,17 @@
     };
     const today = leaveDateBounds.today;
     const tomorrow = leaveDateBounds.tomorrow;
+    const advanceNoticeExemptTypes = @json(\App\Support\LeaveRequestAdvanceNotice::exemptTypes());
+    const canBypassAdvanceNotice = @json(\App\Support\LeaveRequestAdvanceNotice::filerCanBypass(auth()->user()));
+    function requiresAdvanceNotice(type) {
+        if (canBypassAdvanceNotice) return false;
+        return !!type && !advanceNoticeExemptTypes.includes(type);
+    }
+    function syncAdvanceNoticeHint() {
+        const hint = document.getElementById('advance-notice-hint');
+        if (!hint) return;
+        hint.classList.toggle('hidden', !requiresAdvanceNotice(typeSelect.value));
+    }
     const endDateRequiredSpan = document.getElementById('end-date-required-span');
     const endDateHint = document.getElementById('end-date-hint');
     const overtimeDateHint = document.getElementById('overtime-date-hint');
@@ -917,15 +931,15 @@
             } else {
                 endDateInput.removeAttribute('max');
             }
-        } else if (typeSelect.value === 'sick_leave') {
-            endDateInput.removeAttribute('min');
-            endDateInput.removeAttribute('max');
-        } else if (typeSelect.value === 'work_from_home') {
-            const wfhMin = startDate && startDate >= tomorrow ? startDate : tomorrow;
-            endDateInput.min = wfhMin;
+        } else if (requiresAdvanceNotice(typeSelect.value)) {
+            const advanceMin = startDate && startDate >= tomorrow ? startDate : tomorrow;
+            endDateInput.min = advanceMin;
             endDateInput.removeAttribute('max');
         } else if (startDate) {
             endDateInput.min = startDate;
+            endDateInput.removeAttribute('max');
+        } else if (canBypassAdvanceNotice) {
+            endDateInput.removeAttribute('min');
             endDateInput.removeAttribute('max');
         } else {
             endDateInput.min = today;
@@ -947,6 +961,7 @@
 
     function updateRequestTypeSections() {
         releaseAutoParentalEndDate();
+        syncAdvanceNoticeHint();
 
         if (typeSelect.value === 'travel') {
             // Travel: only today or past (no future dates for employees)
@@ -976,7 +991,7 @@
                 endDateRequiredSpan.classList.add('text-red-500');
                 endDateRequiredSpan.textContent = '*';
             }
-        } else if (typeSelect.value === 'sick_leave' || isParentalLeaveType(typeSelect.value)) {
+        } else if (isParentalLeaveType(typeSelect.value)) {
             if (endDateInput) {
                 endDateInput.required = false;
                 endDateInput.disabled = false;
@@ -994,8 +1009,8 @@
                 endDateInput.removeAttribute('min');
                 endDateInput.removeAttribute('max');
             }
-        } else if (typeSelect.value === 'work_from_home') {
-            // Employees: tomorrow or later (at least 24 hours ahead).
+        } else if (requiresAdvanceNotice(typeSelect.value)) {
+            // Employees and students: tomorrow or later (at least 24 hours before the effective date).
             startDateInput.setAttribute('min', tomorrow);
             startDateInput.removeAttribute('max');
             if (startDateInput.value && startDateInput.value < tomorrow) {
@@ -1007,6 +1022,20 @@
                 if (endDateInput.value && endDateInput.value < (startDateInput.value || tomorrow)) {
                     endDateInput.value = startDateInput.value || tomorrow;
                 }
+            }
+            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
+            if (endDateHint) endDateHint.classList.remove('hidden');
+            if (endDateRequiredSpan) {
+                endDateRequiredSpan.classList.add('text-gray-400');
+                endDateRequiredSpan.classList.remove('text-red-500');
+                endDateRequiredSpan.textContent = '(Optional)';
+            }
+        } else if (canBypassAdvanceNotice) {
+            startDateInput.removeAttribute('min');
+            startDateInput.removeAttribute('max');
+            if (endDateInput) {
+                endDateInput.removeAttribute('max');
+                endDateInput.required = false;
             }
             if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
             if (endDateHint) endDateHint.classList.remove('hidden');
@@ -1185,8 +1214,12 @@
     }
     // Initialize on page load (for validation errors / old input)
     const oldType = '{{ old("type") }}';
-    if (!isStructuredHoursType(oldType) && oldType !== 'travel' && oldType !== 'sick_leave' && !isParentalLeaveType(oldType)) {
+    if (canBypassAdvanceNotice) {
+        startDateInput.removeAttribute('min');
+    } else if (!isStructuredHoursType(oldType) && oldType !== 'travel' && !isParentalLeaveType(oldType) && !requiresAdvanceNotice(oldType)) {
         startDateInput.setAttribute('min', today);
+    } else if (requiresAdvanceNotice(oldType)) {
+        startDateInput.setAttribute('min', tomorrow);
     }
     function getSelectedOvertimeWorkType() {
         const checked = document.querySelector('input[name="overtime_work_type"]:checked');

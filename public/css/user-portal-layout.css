@@ -1,4 +1,24 @@
 /* User portal layout — static asset (always loaded, no Vite required) */
+
+/*
+ * Top bar must stay above page content. The page header uses isolation, so
+ * when the two overlap the header paints on top unless the bar has its own
+ * stacking order. Main is the scrollport; clip it so the header cannot slide
+ * over the title.
+ */
+.user-topbar {
+    position: relative;
+    z-index: 40;
+    background-color: #fff;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.user-portal-main-flow {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;

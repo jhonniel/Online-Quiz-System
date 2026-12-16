@@ -106,7 +106,7 @@
                     <button type="submit" id="file-student-leave-btn" class="w-full inline-flex items-center justify-center px-3 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-md shadow focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
                         File Leave
                     </button>
-                    <p class="text-[10px] text-gray-500">Creates a pending request that appears on the student calendar.</p>
+                    <p class="text-[10px] text-gray-500">Creates a pending request that appears on the student calendar. Admins can file any date, including past dates.</p>
                 </form>
             </div>
         </div>

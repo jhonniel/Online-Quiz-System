@@ -463,7 +463,7 @@
     }
 
     .user-topbar {
-        @apply bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm;
+        @apply relative z-40 bg-white border-b border-slate-200/80 shadow-sm;
     }
 
     .user-section-eyebrow {

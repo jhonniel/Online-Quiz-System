@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\ChatMessage;
 use App\Models\ChatTicket;
 use App\Models\TypingIndicator;
+use App\Support\ChatSupportAnswer;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
 {
@@ -84,9 +86,31 @@ class ChatController extends Controller
 
         $chatMessage->load(['user', 'ticket']);
 
+        $reply = null;
+        try {
+            $answer = ChatSupportAnswer::reply($user, (string) $request->message);
+            $reply = ChatMessage::create([
+                'ticket_number' => $ticketNumber,
+                'user_id' => $user->id,
+                'admin_id' => null,
+                'message' => $answer,
+                'sender_type' => 'admin',
+                'status' => 'open',
+                'is_read' => true,
+                'read_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Chat support could not answer from system records.', [
+                'user_id' => $user->id,
+                'ticket_number' => $ticketNumber,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => $chatMessage,
+            'reply' => $reply,
             'ticket_number' => $ticketNumber,
         ]);
     }

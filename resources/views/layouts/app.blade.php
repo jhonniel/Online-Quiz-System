@@ -418,11 +418,21 @@
                     }
 
                     // Add message to UI
+                    function formatChatText(text) {
+                        return String(text ?? '')
+                            .replace(/&/g, '&amp;')
+                            .replace(/</g, '&lt;')
+                            .replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/\n/g, '<br>');
+                    }
+
                     function addMessageToUI(text, senderType, timestamp) {
                         const messageDiv = document.createElement('div');
                         messageDiv.className = 'flex items-start space-x-2';
 
                         const isUser = senderType === 'user';
+                        const safeText = formatChatText(text);
                         const time = new Date(timestamp).toLocaleTimeString('en-US', {
                             hour: '2-digit',
                             minute: '2-digit'
@@ -432,7 +442,7 @@
                             messageDiv.innerHTML = `
                                 <div class="flex-1"></div>
                                 <div class="bg-indigo-600 text-white rounded-lg p-3 max-w-xs">
-                                    <p class="text-sm">${text}</p>
+                                    <p class="text-sm">${safeText}</p>
                                     <p class="text-xs text-indigo-100 mt-1">You - ${time}</p>
                                 </div>
                             `;
@@ -444,7 +454,7 @@
                                     </svg>
                                 </div>
                                 <div class="bg-gray-100 rounded-lg p-3 max-w-xs">
-                                    <p class="text-sm text-gray-800">${text}</p>
+                                    <p class="text-sm text-gray-800">${safeText}</p>
                                     <p class="text-xs text-gray-500 mt-1">Support Team - ${time}</p>
                                 </div>
                             `;
@@ -560,6 +570,11 @@
                         .then(data => {
                             if (data.success) {
                                 messages.push(data.message);
+                                if (data.reply) {
+                                    messages.push(data.reply);
+                                    addMessageToUI(data.reply.message, 'admin', data.reply.created_at);
+                                    scrollToBottom();
+                                }
                                 if (data.ticket_number) {
                                     currentTicketNumber = data.ticket_number;
                                     updateChatStatus();
