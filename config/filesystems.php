@@ -26,6 +26,7 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'stream_reads' => true,
             'throw' => false,
         ],
         'spaces' => [
@@ -37,6 +38,7 @@ return [
             'bucket' => env('DO_SPACES_BUCKET') ?: '',
             'url' => env('DO_SPACES_URL'),
             'visibility' => 'public',
+            'stream_reads' => true,
         ],
         'digitalocean' => [
             'driver' => 's3',
@@ -47,6 +49,7 @@ return [
             'bucket' => env('DIGITALOCEAN_SPACES_BUCKET') ?: env('DO_SPACES_BUCKET') ?: '',
             'url' => env('DIGITALOCEAN_SPACES_URL') ?: env('DO_SPACES_URL'),
             'visibility' => 'public',
+            'stream_reads' => true,
         ],
     ],
     'links' => [

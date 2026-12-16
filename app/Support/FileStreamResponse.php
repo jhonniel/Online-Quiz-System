@@ -54,16 +54,29 @@ final class FileStreamResponse
             abort(404, 'Cannot download a folder.');
         }
 
+        $downloadName = $file->original_name ?: $file->name;
+        $mimeType = $file->mime_type ?: 'application/octet-stream';
+
         try {
             if (Storage::disk('digitalocean')->exists($file->path)) {
-                return Storage::disk('digitalocean')->download($file->path, $file->original_name ?: $file->name);
+                $stream = Storage::disk('digitalocean')->readStream($file->path);
+                if ($stream) {
+                    return response()->streamDownload(function () use ($stream) {
+                        fpassthru($stream);
+                        if (is_resource($stream)) {
+                            fclose($stream);
+                        }
+                    }, $downloadName, [
+                        'Content-Type' => $mimeType,
+                    ]);
+                }
             }
         } catch (\Throwable) {
             // Fall through to public disk.
         }
 
         if (Storage::disk('public')->exists($file->path)) {
-            return Storage::disk('public')->download($file->path, $file->original_name ?: $file->name);
+            return Storage::disk('public')->download($file->path, $downloadName);
         }
 
         abort(404, 'File not found.');

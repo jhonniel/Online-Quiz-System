@@ -148,12 +148,28 @@ class FileStorageService
         }
 
         $downloadName = $file->original_name ?: $file->name;
+        $mimeType = $file->mime_type ?: 'application/octet-stream';
 
-        foreach (['digitalocean', 'public'] as $disk) {
+        foreach (['digitalocean', 'public'] as $diskName) {
             try {
-                if ($file->path && Storage::disk($disk)->exists($file->path)) {
-                    return Storage::disk($disk)->download($file->path, $downloadName);
+                $disk = Storage::disk($diskName);
+                if (! $file->path || ! $disk->exists($file->path)) {
+                    continue;
                 }
+
+                $stream = $disk->readStream($file->path);
+                if (! $stream) {
+                    continue;
+                }
+
+                return response()->streamDownload(function () use ($stream) {
+                    fpassthru($stream);
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                }, $downloadName, [
+                    'Content-Type' => $mimeType,
+                ]);
             } catch (\Throwable) {
                 continue;
             }
