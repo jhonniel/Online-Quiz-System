@@ -353,6 +353,8 @@
                         @endif
                     </div>
 
+                    @include('leave-requests.partials.offset-time-details', ['leaveRequest' => $leaveRequest])
+
                     <div>
                         <label class="block text-sm font-medium text-gray-500 mb-1">Status</label>
                         <div class="flex flex-wrap items-center gap-2">

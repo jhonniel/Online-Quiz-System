@@ -93,6 +93,8 @@
                         </p>
                     </div>
 
+                    @include('leave-requests.partials.offset-time-details', ['leaveRequest' => $leaveRequest])
+
                     <div>
                         <label class="block text-sm font-medium text-gray-500 mb-1">Start Date</label>
                         <p class="text-sm font-semibold text-gray-900">{{ $leaveRequest->start_date->format('F d, Y') }}</p>

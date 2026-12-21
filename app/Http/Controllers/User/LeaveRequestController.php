@@ -16,6 +16,7 @@ use App\Services\MailConfigService;
 use App\Support\FileStreamResponse;
 use App\Support\LeaveRequestAdvanceNotice;
 use App\Support\LeaveRequestReasonRequirement;
+use App\Support\OffsetLeaveTimeRange;
 use App\Support\LeaveRequestSignatorySettings;
 use App\Support\TimeRequestOvertimeLeaveImport;
 use App\Support\WorkFromHomeQuota;
@@ -269,6 +270,7 @@ class LeaveRequestController extends Controller
         $allowedTypes = array_merge($allowedTypes, \App\Support\ParentalLeave::availableTypesFor($user));
 
         $typeInput = $request->input('type');
+        $this->normalizeOffsetTimeInputs($request);
         $isConvertToCash = $typeInput === \App\Support\LeaveCreditsConvertToCash::TYPE;
         $isParentalLeave = \App\Support\ParentalLeave::isType($typeInput);
 
@@ -376,7 +378,8 @@ class LeaveRequestController extends Controller
             'wfh_mode' => 'required_if:type,work_from_home|nullable|in:working_remotely,request_to_be_excused',
             'wfh_address' => 'required_if:type,work_from_home|nullable|string|max:255',
             'wfh_tasks' => ['required_if:type,work_from_home', 'nullable', 'string', 'max:2000', new ClickUpTasksUrlsOnly],
-            'offset_hours' => 'nullable|regex:/^\\d{2}:\\d{2}$/',
+            'offset_time_from' => ['nullable', 'date_format:H:i'],
+            'offset_time_to' => ['nullable', 'date_format:H:i'],
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
             'convert_days' => [
                 Rule::requiredIf(fn () => (string) $request->input('type') === \App\Support\LeaveCreditsConvertToCash::TYPE),
@@ -442,6 +445,11 @@ class LeaveRequestController extends Controller
         $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated, $user);
         if ($requestTypeInputValidationError !== null) {
             return redirect()->back()->withErrors($requestTypeInputValidationError)->withInput();
+        }
+
+        $offsetTimeError = $this->applyOffsetTimeRange($validated);
+        if ($offsetTimeError !== null) {
+            return redirect()->back()->withErrors($offsetTimeError)->withInput();
         }
 
         $advanceNoticeError = LeaveRequestAdvanceNotice::validateEmployeeFiling(
@@ -540,7 +548,11 @@ class LeaveRequestController extends Controller
 
             $details = "Offset Request Details:\n";
             $details .= 'Duration: '.$days.' '.($days == 1 ? 'day' : 'days')."\n";
-            $details .= 'Hours to Deduct: '.$offsetHours."\n";
+            $details .= OffsetLeaveTimeRange::detailLines(
+                (string) ($validated['offset_time_from'] ?? ''),
+                (string) ($validated['offset_time_to'] ?? ''),
+                $offsetHours
+            );
 
             if (! empty($reasonToStore)) {
                 $details .= "\nReason:\n".$reasonToStore;
@@ -854,6 +866,8 @@ class LeaveRequestController extends Controller
             'wfh_address' => '',
             'wfh_tasks' => '',
             'offset_hours' => '',
+            'offset_time_from' => '',
+            'offset_time_to' => '',
         ];
 
         $raw = $leaveRequest->reason ?? '';
@@ -894,6 +908,9 @@ class LeaveRequestController extends Controller
             if (preg_match('/Hours to Deduct:\s*([0-9]{2}:[0-9]{2})/', $raw, $m)) {
                 $editData['offset_hours'] = trim($m[1]);
             }
+            $offsetTimes = OffsetLeaveTimeRange::parseFromReason($raw);
+            $editData['offset_time_from'] = $offsetTimes['from'] ?? '';
+            $editData['offset_time_to'] = $offsetTimes['to'] ?? '';
             if (preg_match('/Reason:\s*(.+)\z/s', $raw, $m)) {
                 $editData['reason'] = trim($m[1]);
             }
@@ -1141,6 +1158,7 @@ class LeaveRequestController extends Controller
         $startDateRules = ['required', 'date'];
         $endDateRules = ['nullable', 'date', 'after_or_equal:start_date'];
         $typeInput = $request->input('type');
+        $this->normalizeOffsetTimeInputs($request);
         $existingOvertimeWorkType = LeaveRequest::parseOvertimeWorkTypeFromReason($leaveRequest->reason);
         $existingLookbackDays = LeaveRequest::overtimeLookbackDays($existingOvertimeWorkType);
         $lockOvertimeDatesOnResubmission = $leaveRequest->type === 'overtime'
@@ -1246,7 +1264,8 @@ class LeaveRequestController extends Controller
             'wfh_mode' => 'required_if:type,work_from_home|nullable|in:working_remotely,request_to_be_excused',
             'wfh_address' => 'required_if:type,work_from_home|nullable|string|max:255',
             'wfh_tasks' => ['required_if:type,work_from_home', 'nullable', 'string', 'max:2000', new ClickUpTasksUrlsOnly],
-            'offset_hours' => 'nullable|regex:/^\\d{2}:\\d{2}$/',
+            'offset_time_from' => ['nullable', 'date_format:H:i'],
+            'offset_time_to' => ['nullable', 'date_format:H:i'],
             'travel_hours' => ['nullable', 'numeric', 'min:0', 'max:24'],
         ], array_merge($this->structuredHoursValidationMessages($hoursLabel), [
             'start_date.after' => LeaveRequestAdvanceNotice::validationMessage((string) $typeInput),
@@ -1302,6 +1321,11 @@ class LeaveRequestController extends Controller
         $requestTypeInputValidationError = $this->validateRequestTypeInputData($validated, $user);
         if ($requestTypeInputValidationError !== null) {
             return redirect()->back()->withErrors($requestTypeInputValidationError)->withInput();
+        }
+
+        $offsetTimeError = $this->applyOffsetTimeRange($validated);
+        if ($offsetTimeError !== null) {
+            return redirect()->back()->withErrors($offsetTimeError)->withInput();
         }
 
         $advanceNoticeError = LeaveRequestAdvanceNotice::validateEmployeeFiling(
@@ -1400,7 +1424,11 @@ class LeaveRequestController extends Controller
 
             $details = "Offset Request Details:\n";
             $details .= 'Duration: '.$days.' '.($days == 1 ? 'day' : 'days')."\n";
-            $details .= 'Hours to Deduct: '.$offsetHours."\n";
+            $details .= OffsetLeaveTimeRange::detailLines(
+                (string) ($validated['offset_time_from'] ?? ''),
+                (string) ($validated['offset_time_to'] ?? ''),
+                $offsetHours
+            );
 
             if (! empty($reasonToStore)) {
                 $details .= "\nReason:\n".$reasonToStore;
@@ -1826,6 +1854,50 @@ class LeaveRequestController extends Controller
     /**
      * Parse HH:MM time text into total minutes.
      */
+    private function normalizeOffsetTimeInputs(Request $request): void
+    {
+        $merge = [];
+        foreach (['offset_time_from', 'offset_time_to'] as $field) {
+            $raw = trim((string) $request->input($field, ''));
+            if ($raw === '') {
+                $merge[$field] = null;
+                continue;
+            }
+            $normalized = OffsetLeaveTimeRange::normalize($raw);
+            if ($normalized !== null) {
+                $merge[$field] = $normalized;
+            }
+        }
+        if ($merge !== []) {
+            $request->merge($merge);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, string>|null
+     */
+    private function applyOffsetTimeRange(array &$validated): ?array
+    {
+        if ((string) ($validated['type'] ?? '') !== 'offset') {
+            return null;
+        }
+
+        $resolved = OffsetLeaveTimeRange::resolve(
+            $validated['offset_time_from'] ?? null,
+            $validated['offset_time_to'] ?? null
+        );
+        if (isset($resolved['error'])) {
+            return [$resolved['field'] => $resolved['error']];
+        }
+
+        $validated['offset_time_from'] = $resolved['from'];
+        $validated['offset_time_to'] = $resolved['to'];
+        $validated['offset_hours'] = $resolved['hours'];
+
+        return null;
+    }
+
     private function parseHourMinuteToMinutes(string $value): int
     {
         $value = trim($value);
@@ -1971,9 +2043,12 @@ class LeaveRequestController extends Controller
         }
 
         if ($type === 'offset') {
-            $offsetText = trim((string) ($validated['offset_hours'] ?? ''));
-            if ($offsetText !== '' && $this->parseHourMinuteToMinutes($offsetText) <= 0) {
-                return ['offset_hours' => 'Please enter valid hours to deduct in HH:MM format (example: 08:00).'];
+            $resolved = OffsetLeaveTimeRange::resolve(
+                $validated['offset_time_from'] ?? null,
+                $validated['offset_time_to'] ?? null
+            );
+            if (isset($resolved['error'])) {
+                return [$resolved['field'] => $resolved['error']];
             }
         }
 
