@@ -304,11 +304,11 @@ class LeaveRequestController extends Controller
             $startDateRules[] = 'after_or_equal:'.now()->subDays($lookbackDays)->toDateString();
             $startDateRules[] = 'before_or_equal:'.$latestOvertimeDate;
             $endDateRules = ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$latestOvertimeDate];
-        } elseif (LeaveRequestAdvanceNotice::appliesToFiler((string) $typeInput, $user)) {
-            // Employees and students must file at least 24 hours ahead (tomorrow or later).
+        } elseif (LeaveRequestAdvanceNotice::appliesTo((string) $typeInput)) {
+            // User Features: employees and students must file at least 24 hours ahead (tomorrow or later).
+            // Admin leave access does not lift this rule here. Past dates are filed from Admin Features.
             $startDateRules[] = LeaveRequestAdvanceNotice::validationRule();
-        } elseif (! LeaveRequestAdvanceNotice::filerCanBypass($user)
-            && ! ($typeInput === 'overtime' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
+        } elseif (! ($typeInput === 'overtime' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
             $startDateRules[] = 'after_or_equal:today';
         }
 
@@ -1172,11 +1172,11 @@ class LeaveRequestController extends Controller
             // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
         } elseif (LeaveRequestAdvanceNotice::allowsPastDates((string) $typeInput)) {
             // Sick Leave: employees may file past dates, today, or future dates.
-        } elseif (LeaveRequestAdvanceNotice::appliesToFiler((string) $typeInput, $user)) {
-            // Employees and students must file at least 24 hours ahead (tomorrow or later).
+        } elseif (LeaveRequestAdvanceNotice::appliesTo((string) $typeInput)) {
+            // User Features: employees and students must file at least 24 hours ahead (tomorrow or later).
+            // Admin leave access does not lift this rule here. Past dates are filed from Admin Features.
             $startDateRules[] = LeaveRequestAdvanceNotice::validationRule();
-        } elseif (! LeaveRequestAdvanceNotice::filerCanBypass($user)
-            && ! ($typeInput === 'overtime' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
+        } elseif (! ($typeInput === 'overtime' || ($user->role === 'student' && $typeInput === 'additional_time'))) {
             $startDateRules[] = 'after_or_equal:today';
         }
 

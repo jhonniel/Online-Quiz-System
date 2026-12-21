@@ -72,7 +72,7 @@ class LeaveRequestAdvanceNoticeTest extends TestCase
         Carbon::setTestNow();
     }
 
-    public function test_admin_with_leave_access_can_file_any_date_including_past(): void
+    public function test_user_features_filing_keeps_the_date_rule_even_with_admin_access(): void
     {
         $employee = new User(['role' => 'employee']);
         $employee->setRelation('adminPermission', null);
@@ -80,16 +80,17 @@ class LeaveRequestAdvanceNoticeTest extends TestCase
         $fullAccessAdmin->setRelation('adminPermission', null);
 
         $this->assertFalse(LeaveRequestAdvanceNotice::filerCanBypass($employee));
-        $this->assertTrue(LeaveRequestAdvanceNotice::filerCanBypass($fullAccessAdmin));
+        $this->assertFalse(LeaveRequestAdvanceNotice::filerCanBypass($fullAccessAdmin));
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesToFiler('vacation_leave', $employee));
-        $this->assertFalse(LeaveRequestAdvanceNotice::appliesToFiler('vacation_leave', $fullAccessAdmin));
+        $this->assertTrue(LeaveRequestAdvanceNotice::appliesToFiler('vacation_leave', $fullAccessAdmin));
         $this->assertFalse(LeaveRequestAdvanceNotice::appliesToFiler('sick_leave', $employee));
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:30:00', 'Asia/Manila'));
 
         $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14', null, $employee));
-        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14', null, $fullAccessAdmin));
-        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-10', null, $fullAccessAdmin));
+        $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14', null, $fullAccessAdmin));
+        $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-10', null, $fullAccessAdmin));
+        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-15', null, $fullAccessAdmin));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-01', null, $employee));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-01', null, $fullAccessAdmin));
 

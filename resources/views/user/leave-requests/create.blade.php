@@ -504,9 +504,7 @@
     const tomorrow = leaveDateBounds.tomorrow;
     const advanceNoticeExemptTypes = @json(\App\Support\LeaveRequestAdvanceNotice::exemptTypes());
     const pastDateLeaveTypes = @json(\App\Support\LeaveRequestAdvanceNotice::pastDateTypes());
-    const canBypassAdvanceNotice = @json(\App\Support\LeaveRequestAdvanceNotice::filerCanBypass(auth()->user()));
     function requiresAdvanceNotice(type) {
-        if (canBypassAdvanceNotice) return false;
         return !!type && !advanceNoticeExemptTypes.includes(type);
     }
     function allowsPastLeaveDates(type) {
@@ -957,9 +955,6 @@
         } else if (startDate) {
             endDateInput.min = startDate;
             endDateInput.removeAttribute('max');
-        } else if (canBypassAdvanceNotice) {
-            endDateInput.removeAttribute('min');
-            endDateInput.removeAttribute('max');
         } else {
             endDateInput.min = today;
             endDateInput.removeAttribute('max');
@@ -1056,20 +1051,6 @@
                 if (endDateInput.value && endDateInput.value < (startDateInput.value || tomorrow)) {
                     endDateInput.value = startDateInput.value || tomorrow;
                 }
-            }
-            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
-            if (endDateHint) endDateHint.classList.remove('hidden');
-            if (endDateRequiredSpan) {
-                endDateRequiredSpan.classList.add('text-gray-400');
-                endDateRequiredSpan.classList.remove('text-red-500');
-                endDateRequiredSpan.textContent = '(Optional)';
-            }
-        } else if (canBypassAdvanceNotice) {
-            startDateInput.removeAttribute('min');
-            startDateInput.removeAttribute('max');
-            if (endDateInput) {
-                endDateInput.removeAttribute('max');
-                endDateInput.required = false;
             }
             if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
             if (endDateHint) endDateHint.classList.remove('hidden');
@@ -1248,9 +1229,7 @@
     }
     // Initialize on page load (for validation errors / old input)
     const oldType = '{{ old("type") }}';
-    if (canBypassAdvanceNotice) {
-        startDateInput.removeAttribute('min');
-    } else if (allowsPastLeaveDates(oldType) || isParentalLeaveType(oldType) || oldType === 'travel') {
+    if (allowsPastLeaveDates(oldType) || isParentalLeaveType(oldType) || oldType === 'travel') {
         startDateInput.removeAttribute('min');
     } else if (!isStructuredHoursType(oldType) && !requiresAdvanceNotice(oldType)) {
         startDateInput.setAttribute('min', today);

@@ -17,7 +17,9 @@ use Carbon\Carbon;
  * Overtime, Additional Time, and Travel keep their existing same-day / past
  * filing windows.
  *
- * Admins with leave access may file any date, including today and past dates.
+ * User Features filing always follows these date rules, including for accounts
+ * that also have admin leave access. Past dates and same-day filing for other
+ * types are allowed only from Admin Features.
  *
  * Date-only fields treat "24 hours" as tomorrow or later (no same-day filing),
  * matching the existing Work From Home notice rule.
@@ -69,23 +71,16 @@ final class LeaveRequestAdvanceNotice
     }
 
     /**
-     * Admins with leave-request or leave-calendar access may file any date, including past dates.
+     * User Features never bypasses the date rule, even when the filer can open Admin Features.
      */
     public static function filerCanBypass(?User $filer): bool
     {
-        if ($filer === null) {
-            return false;
-        }
-
-        return $filer->canAccessEmployeeFeature('leave_requests')
-            || $filer->canAccessEmployeeFeature('leave_calendar')
-            || $filer->canAccessStudentFeature('student_leave_requests')
-            || $filer->canAccessStudentFeature('student_leave_calendar');
+        return false;
     }
 
     public static function appliesToFiler(?string $type, ?User $filer = null): bool
     {
-        return self::appliesTo($type) && ! self::filerCanBypass($filer);
+        return self::appliesTo($type);
     }
 
     /**
@@ -116,7 +111,7 @@ final class LeaveRequestAdvanceNotice
      */
     public static function validateEmployeeFiling(?string $type, string $startDate, ?Carbon $asOf = null, ?User $filer = null): ?string
     {
-        if (! self::appliesToFiler($type, $filer)) {
+        if (! self::appliesTo($type)) {
             return null;
         }
 

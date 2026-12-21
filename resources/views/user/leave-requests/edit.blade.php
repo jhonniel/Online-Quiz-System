@@ -542,9 +542,7 @@
     const tomorrow = leaveDateBounds.tomorrow;
     const advanceNoticeExemptTypes = @json(\App\Support\LeaveRequestAdvanceNotice::exemptTypes());
     const pastDateLeaveTypes = @json(\App\Support\LeaveRequestAdvanceNotice::pastDateTypes());
-    const canBypassAdvanceNotice = @json(\App\Support\LeaveRequestAdvanceNotice::filerCanBypass(auth()->user()));
     function requiresAdvanceNotice(type) {
-        if (canBypassAdvanceNotice) return false;
         return !!type && !advanceNoticeExemptTypes.includes(type);
     }
     function allowsPastLeaveDates(type) {
@@ -940,24 +938,6 @@
                 if (endDateInput.value && endDateInput.value < (startDateInput?.value || tomorrow)) {
                     endDateInput.value = startDateInput?.value || tomorrow;
                 }
-            }
-            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
-            if (endDateHint) endDateHint.classList.remove('hidden');
-            if (endDateRequiredSpan) {
-                endDateRequiredSpan.classList.add('text-gray-400');
-                endDateRequiredSpan.classList.remove('text-red-500');
-                endDateRequiredSpan.textContent = '(Optional)';
-            }
-        } else if (canBypassAdvanceNotice) {
-            applyLockedOvertimeDateStyles(false);
-            if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
-            if (startDateInput) {
-                startDateInput.removeAttribute('min');
-                startDateInput.removeAttribute('max');
-            }
-            if (endDateInput) {
-                endDateInput.removeAttribute('max');
-                endDateInput.required = false;
             }
             if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
             if (endDateHint) endDateHint.classList.remove('hidden');
