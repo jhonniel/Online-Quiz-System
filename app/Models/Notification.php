@@ -159,6 +159,22 @@ class Notification extends Model
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function createRequestApprovedNotification(int $userId, string $title, string $message, array $data = []): self
+    {
+        return self::create([
+            'user_id' => $userId,
+            'type' => 'request_approved',
+            'title' => $title,
+            'message' => $message,
+            'data' => array_merge([
+                'system_generated' => true,
+            ], $data),
+        ]);
+    }
+
     public static function createBugAlertNotification($userId, $title, $message): self
     {
         return self::create([

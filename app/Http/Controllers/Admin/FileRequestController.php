@@ -7,6 +7,7 @@ use App\Models\EmployeeFileRequest;
 use App\Models\EmployeeFileTemplate;
 use App\Models\User;
 use App\Support\AdminEmployeeDepartmentScope;
+use App\Support\RequestApprovalNotifier;
 use App\Support\EmployeeFileTemplateRenderer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -194,6 +195,8 @@ class FileRequestController extends Controller
             'mime_type' => $uploaded->getMimeType() ?: $this->guessMimeType($originalName),
             'admin_notes' => trim((string) ($validated['admin_notes'] ?? '')) ?: $fileRequest->admin_notes,
         ]);
+
+        RequestApprovalNotifier::fileRequestFulfilled($fileRequest->fresh() ?? $fileRequest);
 
         return redirect()
             ->route('admin.file-request.index')

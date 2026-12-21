@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DtrTimeRequest;
 use App\Support\DtrTimeRequestHours;
+use App\Support\RequestApprovalNotifier;
 use App\Support\StudentMeritNoticeSettings;
 use App\Support\StudentMeritRulesNotice;
 use App\Support\StudentUndertimeRulesViolation;
@@ -424,6 +425,8 @@ class DtrTimeRequestController extends Controller
         }
 
         $automation = StudentUndertimeRulesViolation::evaluateAfterApprovedTimeRequest($freshRequest);
+
+        RequestApprovalNotifier::timeRequestApproved($freshRequest);
 
         return [
             'request' => $freshRequest,

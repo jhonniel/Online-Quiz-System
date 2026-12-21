@@ -11,6 +11,7 @@ use App\Models\DtrDeficit;
 use App\Models\LeaveBalance;
 use App\Support\DocumentExportPdfBranding;
 use App\Support\LeaveRequestReasonRequirement;
+use App\Support\RequestApprovalNotifier;
 use App\Support\LeaveRequestSignatoryAssets;
 use App\Support\LeaveRequestSignatorySettings;
 use App\Support\WorkFromHomeQuota;
@@ -1842,6 +1843,8 @@ class LeaveRequestController extends Controller
 
         $this->applyApprovedCreditsForType($leaveRequest);
 
+        RequestApprovalNotifier::leaveRequestApproved($leaveRequest, $statusBefore);
+
         // Send email notification to employee
         try {
             MailConfigService::configure();
@@ -1938,6 +1941,8 @@ class LeaveRequestController extends Controller
             'performed_by' => $actor->id,
         ]);
 
+        RequestApprovalNotifier::leaveRequestApproved($leaveRequest, $statusBefore, true);
+
         try {
             MailConfigService::configure();
 
@@ -2012,6 +2017,8 @@ class LeaveRequestController extends Controller
 
         // Same DTR credit path as normal approve (offset hours into DTR / overtime ledger).
         $this->applyApprovedCreditsForType($leaveRequest);
+
+        RequestApprovalNotifier::leaveRequestApproved($leaveRequest, $statusBefore);
 
         // Send email notification to employee
         try {

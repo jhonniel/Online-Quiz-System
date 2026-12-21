@@ -5,6 +5,7 @@
         const fromDisplay = document.getElementById('offset_time_from_display');
         const toDisplay = document.getElementById('offset_time_to_display');
         const preview = document.getElementById('offset-hours-preview');
+        const rangeLabel = document.getElementById('offset-hours-range');
         const windowError = document.getElementById('offset-time-window-error');
         const typeSelect = document.getElementById('type');
         const windowStart = 8 * 60;
@@ -49,65 +50,99 @@
             hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
+        function setExpanded(displayInput, expanded) {
+            displayInput.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        }
+
         function closePickers(except) {
             document.querySelectorAll('[data-offset-picker]').forEach(function (picker) {
-                if (picker !== except) picker.classList.add('hidden');
+                if (picker !== except) {
+                    picker.classList.add('hidden');
+                    const field = picker.closest('[data-offset-time-field]');
+                    const display = field ? field.querySelector('input[readonly]') : null;
+                    if (display) setExpanded(display, false);
+                }
             });
+        }
+
+        function selectedButtonClass(selected) {
+            return selected
+                ? 'bg-indigo-600 font-semibold text-white'
+                : 'text-gray-700 hover:bg-indigo-50 hover:text-indigo-700';
         }
 
         function renderPicker(picker, hiddenInput, displayInput) {
             const current = minutesOf(hiddenInput.value);
-            const selectedHour = current === null ? 8 : Math.floor(current / 60);
-            const selectedMinute = current === null ? 0 : current % 60;
-            const maxMinute = selectedHour === 22 ? 0 : 59;
-            picker.innerHTML = '';
+            const selectedHour = current === null ? null : Math.floor(current / 60);
+            const selectedMinute = current === null ? null : current % 60;
+            const activeHour = selectedHour === null ? 8 : selectedHour;
+            const maxMinute = activeHour === 22 ? 0 : 59;
+            const hourList = picker.querySelector('[data-offset-hour-list]');
+            const minuteList = picker.querySelector('[data-offset-minute-list]');
+            const previewLabel = picker.querySelector('[data-offset-picker-preview]');
+            if (!hourList || !minuteList) return;
 
-            const grid = document.createElement('div');
-            grid.className = 'grid grid-cols-2';
+            if (previewLabel) {
+                previewLabel.textContent = current === null ? '--:-- --' : displayLabel(hiddenInput.value);
+            }
 
-            const hourCol = document.createElement('div');
-            hourCol.className = 'max-h-56 overflow-y-auto border-r border-gray-100 py-1';
+            hourList.innerHTML = '';
             hours.forEach(function (hour) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'block w-full px-3 py-2 text-left text-sm ' + (hour === selectedHour ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-gray-700 hover:bg-gray-50');
+                button.className = 'mb-0.5 flex w-full items-center justify-center rounded-md px-2 py-1 text-sm ' + selectedButtonClass(hour === selectedHour);
                 button.textContent = hourLabel(hour);
+                if (hour === selectedHour) button.setAttribute('data-offset-selected', 'hour');
                 button.addEventListener('click', function (event) {
                     event.preventDefault();
                     event.stopPropagation();
-                    const minute = hour === 22 ? 0 : Math.min(selectedMinute, 59);
+                    const minute = hour === 22 ? 0 : (selectedMinute === null ? 0 : selectedMinute);
                     hiddenInput.value = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
                     syncDisplay(hiddenInput, displayInput);
                     publishTime(hiddenInput);
                     renderPicker(picker, hiddenInput, displayInput);
                     refreshOffsetPreview();
                 });
-                hourCol.appendChild(button);
+                hourList.appendChild(button);
             });
 
-            const minuteCol = document.createElement('div');
-            minuteCol.className = 'max-h-56 overflow-y-auto py-1';
+            minuteList.innerHTML = '';
+            minuteList.classList.toggle('grid-cols-6', maxMinute > 0);
+            minuteList.classList.toggle('grid-cols-1', maxMinute === 0);
             for (let minute = 0; minute <= maxMinute; minute++) {
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'block w-full px-3 py-2 text-left text-sm ' + (minute === selectedMinute ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-gray-700 hover:bg-gray-50');
+                button.className = 'w-full rounded-md px-1 py-1 text-center text-sm ' + selectedButtonClass(minute === selectedMinute);
                 button.textContent = String(minute).padStart(2, '0');
+                if (minute === selectedMinute) button.setAttribute('data-offset-selected', 'minute');
                 button.addEventListener('click', function (event) {
                     event.preventDefault();
                     event.stopPropagation();
-                    const hour = current === null ? 8 : selectedHour;
+                    const hour = selectedHour === null ? 8 : selectedHour;
                     hiddenInput.value = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
                     syncDisplay(hiddenInput, displayInput);
                     publishTime(hiddenInput);
-                    picker.classList.add('hidden');
+                    closePickers();
                     refreshOffsetPreview();
                 });
-                minuteCol.appendChild(button);
+                minuteList.appendChild(button);
             }
 
-            grid.appendChild(hourCol);
-            grid.appendChild(minuteCol);
-            picker.appendChild(grid);
+            revealSelection(picker);
+        }
+
+        function revealSelection(picker) {
+            picker.querySelectorAll('[data-offset-selected]').forEach(function (selected) {
+                const list = selected.closest('[data-offset-hour-list], [data-offset-minute-list]');
+                if (!list) return;
+                const listRect = list.getBoundingClientRect();
+                const selectedRect = selected.getBoundingClientRect();
+                if (selectedRect.top < listRect.top) {
+                    list.scrollTop -= listRect.top - selectedRect.top + 8;
+                } else if (selectedRect.bottom > listRect.bottom) {
+                    list.scrollTop += selectedRect.bottom - listRect.bottom + 8;
+                }
+            });
         }
 
         function openPicker(displayInput, hiddenInput) {
@@ -117,6 +152,9 @@
             closePickers(picker);
             renderPicker(picker, hiddenInput, displayInput);
             picker.classList.remove('hidden');
+            setExpanded(displayInput, true);
+            picker.scrollIntoView({ block: 'nearest' });
+            revealSelection(picker);
         }
 
         function offsetRangeError() {
@@ -165,8 +203,15 @@
             syncDisplay(fromInput, fromDisplay);
             syncDisplay(toInput, toDisplay);
             syncOffsetTimeRequirement();
-            if (!preview) return;
             const hoursValue = window.offsetDeductedHours();
+            if (rangeLabel) {
+                const fromLabel = displayLabel(fromInput.value);
+                const toLabel = displayLabel(toInput.value);
+                rangeLabel.textContent = fromLabel && toLabel
+                    ? fromLabel + ' to ' + toLabel
+                    : 'Select Time From and Time To';
+            }
+            if (!preview) return;
             if (hoursValue <= 0) {
                 preview.textContent = '—';
                 return;
@@ -174,6 +219,14 @@
             const minutes = Math.round(hoursValue * 60);
             preview.textContent = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
         }
+
+        document.querySelectorAll('[data-offset-picker-done]').forEach(function (button) {
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                closePickers();
+            });
+        });
 
         fromDisplay.addEventListener('click', function () { openPicker(fromDisplay, fromInput); });
         fromDisplay.addEventListener('focus', function () { openPicker(fromDisplay, fromInput); });
