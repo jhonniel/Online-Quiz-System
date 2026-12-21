@@ -126,6 +126,14 @@
                         </div>
                     </div>
 
+                    <!-- Offset Details (visible only when Request Type = Offset) -->
+                    <div id="offset-section" class="space-y-4 {{ old('type', $editData['type']) == 'offset' ? '' : 'hidden' }}">
+                        @include('user.leave-requests.partials.offset-time-fields', [
+                            'offsetTimeFrom' => $editData['offset_time_from'] ?? '',
+                            'offsetTimeTo' => $editData['offset_time_to'] ?? '',
+                        ])
+                    </div>
+
                     @php
                         $structuredHoursVisible = in_array(old('type', $editData['type']), ['overtime', 'additional_time'], true);
                     @endphp
@@ -284,14 +292,6 @@
                         </div>
                     </div>
                     @endif
-
-                    <!-- Offset Details (visible only when Request Type = Offset) -->
-                    <div id="offset-section" class="space-y-4 {{ old('type', $editData['type']) == 'offset' ? '' : 'hidden' }}">
-                        @include('user.leave-requests.partials.offset-time-fields', [
-                            'offsetTimeFrom' => $editData['offset_time_from'] ?? '',
-                            'offsetTimeTo' => $editData['offset_time_to'] ?? '',
-                        ])
-                    </div>
 
                     <!-- Work From Home Details (visible only when Request Type = Work From Home) -->
                     <div id="wfh-section" class="space-y-4 {{ old('type', $editData['type']) == 'work_from_home' ? '' : 'hidden' }}">

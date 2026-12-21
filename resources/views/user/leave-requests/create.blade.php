@@ -118,6 +118,11 @@
                         </div>
                     </div>
 
+                    <!-- Offset Details (visible only when Request Type = Offset) -->
+                    <div id="offset-section" class="space-y-4 hidden">
+                        @include('user.leave-requests.partials.offset-time-fields')
+                    </div>
+
                     <!-- Leave Credits Convert to Cash (visible only when enabled for this employee) -->
                     <div id="convert-to-cash-section" class="space-y-4 hidden">
                         <div class="border-t border-gray-200 pt-4 mt-4">
@@ -287,11 +292,6 @@
                         </div>
                     </div>
                     @endif
-
-                    <!-- Offset Details (visible only when Request Type = Offset) -->
-                    <div id="offset-section" class="space-y-4 hidden">
-                        @include('user.leave-requests.partials.offset-time-fields')
-                    </div>
 
                     <!-- Work From Home Details (visible only when Request Type = Work From Home) -->
                     <div id="wfh-section" class="space-y-4 hidden">
