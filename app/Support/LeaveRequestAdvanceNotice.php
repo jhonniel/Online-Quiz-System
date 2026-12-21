@@ -12,6 +12,7 @@ use Carbon\Carbon;
  * - Maternity Leave
  * - Paternity Leave
  * - Leave Credits Convert to Cash
+ * - Sick Leave (employees may file past dates, today, or future dates)
  *
  * Overtime, Additional Time, and Travel keep their existing same-day / past
  * filing windows.
@@ -34,11 +35,27 @@ final class LeaveRequestAdvanceNotice
             ParentalLeave::types(),
             [
                 LeaveCreditsConvertToCash::TYPE,
+                'sick_leave',
                 'overtime',
                 'additional_time',
                 'travel',
             ]
         )));
+    }
+
+    /**
+     * Sick Leave may start on a past date, today, or a future date.
+     *
+     * @return list<string>
+     */
+    public static function pastDateTypes(): array
+    {
+        return ['sick_leave'];
+    }
+
+    public static function allowsPastDates(?string $type): bool
+    {
+        return in_array((string) $type, self::pastDateTypes(), true);
     }
 
     public static function isExemptType(?string $type): bool

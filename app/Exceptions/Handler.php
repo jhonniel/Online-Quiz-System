@@ -91,6 +91,12 @@ class Handler extends ExceptionHandler
             $e = new NotFoundHttpException('Not found.', $e);
         }
 
+        // Chat requests are sent with fetch() and no JSON Accept header.
+        // Return JSON so the widget can read the failure instead of treating an HTML error page as a send crash.
+        if ($request->is('chat', 'chat/*', 'admin/live-chat', 'admin/live-chat/*')) {
+            $request->headers->set('Accept', 'application/json');
+        }
+
         // Record 404/500 errors to DB for analytics page.
         // Keep this extremely defensive to avoid cascading failures if DB is unavailable.
         try {

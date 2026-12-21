@@ -155,6 +155,12 @@ class ExternalFileStorageApiTest extends TestCase
             ->assertJsonPath('data.users.0.can_upload', true)
             ->assertJsonMissingPath('data.users.0.id');
 
+        $this->withApiKey()
+            ->getJson('/api/file-storage/'.$folderUuid)
+            ->assertOk()
+            ->assertJsonPath('data.shared_count', 1)
+            ->assertJsonMissingPath('data.id');
+
         $this->assertDatabaseHas('file_user_permissions', [
             'user_id' => $colleague->id,
             'can_view' => 1,

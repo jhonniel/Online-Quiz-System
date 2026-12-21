@@ -64,6 +64,9 @@
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $ticket->getPriorityBadgeClass() }}">
                         {{ ucfirst($ticket->priority) }}
                     </span>
+                    <span id="ai-support-status" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $ticket->aiSupportIsActive() ? 'bg-indigo-100 text-indigo-800' : 'bg-gray-100 text-gray-800' }}">
+                        {{ $ticket->aiSupportIsActive() ? 'AI Support is answering' : 'Live Support has taken over' }}
+                    </span>
                 </div>
             </div>
 
@@ -91,7 +94,7 @@
                                     <p class="text-xs text-gray-500 mt-1">
                                         {{ $message->created_at ? \Carbon\Carbon::parse($message->created_at)->format('M d, g:i A') : 'N/A' }}
                                         @if($message->isFromAdmin())
-                                            - {{ $message->admin->name ?? 'Admin' }}
+                                            - {{ $message->support_label }}
                                         @endif
                                     </p>
                                 </div>
@@ -177,6 +180,11 @@
                     @endif
                 </div>
                 <div class="flex space-x-2">
+                    @if(($ticket->isOpen() || $ticket->isReopened()) && $ticket->aiSupportIsActive())
+                        <button id="take-over-button" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            Take over from AI Support
+                        </button>
+                    @endif
                     @if($ticket->isOpen() || $ticket->isReopened())
                         <button id="close-button" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
                             Close Ticket
@@ -284,7 +292,9 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(data => {
             if (!data.success) {
                 console.error('Failed to send message');
+                return;
             }
+            markLiveSupportTakeover();
         })
         .catch(error => {
             console.error('Error sending message:', error);
@@ -340,6 +350,43 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Initial scroll to bottom
     scrollToBottom();
+
+    function markLiveSupportTakeover() {
+        const status = document.getElementById('ai-support-status');
+        if (status) {
+            status.textContent = 'Live Support has taken over';
+            status.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800';
+        }
+        const takeOverButton = document.getElementById('take-over-button');
+        if (takeOverButton) {
+            takeOverButton.remove();
+        }
+    }
+
+    const takeOverButton = document.getElementById('take-over-button');
+    if (takeOverButton) {
+        takeOverButton.addEventListener('click', function() {
+            fetch(`{{ url('/admin/live-chat/' . $ticket->ticket_number . '/take-over') }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    ToastNotification.error(data.error || 'Unable to take over this chat');
+                }
+            })
+            .catch(error => {
+                console.error('Error taking over chat:', error);
+                ToastNotification.error('Unable to take over this chat');
+            });
+        });
+    }
 
     // Close ticket
     if (closeButton) {

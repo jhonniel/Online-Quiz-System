@@ -23,6 +23,7 @@ class FileStorageService
 
         $query = File::query()
             ->with(['folder'])
+            ->withCount('sharedWith')
             ->orderBy('type', 'desc')
             ->orderBy('name');
 
@@ -55,12 +56,12 @@ class FileStorageService
 
     public function findByUuid(string $uuid): File
     {
-        return File::query()->where('uuid', $uuid)->firstOrFail();
+        return File::query()->withCount('sharedWith')->where('uuid', $uuid)->firstOrFail();
     }
 
     public function findFolderByUuid(string $uuid): File
     {
-        return File::query()->where('uuid', $uuid)->where('type', 'folder')->firstOrFail();
+        return File::query()->withCount('sharedWith')->where('uuid', $uuid)->where('type', 'folder')->firstOrFail();
     }
 
     public function createFolder(string $name, ?string $parentUuid, ?string $description, int $ownerId): File
@@ -284,6 +285,7 @@ class FileStorageService
             'description' => $file->description,
             'folder_uuid' => $file->folder?->uuid,
             'is_public' => (bool) $file->is_public,
+            'shared_count' => (int) ($file->shared_with_count ?? $file->sharedWith()->count()),
             'created_at' => optional($file->created_at)?->toIso8601String(),
             'updated_at' => optional($file->updated_at)?->toIso8601String(),
         ];

@@ -42,4 +42,95 @@ class ChatSupportAnswerTest extends TestCase
     {
         $this->assertSame([], ChatSupportAnswer::topics('Can you reset the office printer?'));
     }
+
+    public function test_every_question_receives_an_ai_support_answer(): void
+    {
+        $user = new User([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'role' => 'employee',
+        ]);
+
+        $printer = ChatSupportAnswer::reply($user, 'Can you reset the office printer?');
+        $howTo = ChatSupportAnswer::reply($user, 'How do I file a leave request?');
+        $unknown = ChatSupportAnswer::reply($user, 'What is the weather in the office today?');
+
+        $this->assertStringContainsString('staff member', $printer);
+        $this->assertStringNotContainsString('could not match', $printer);
+        $this->assertStringContainsString('Leave Requests', $howTo);
+        $this->assertStringContainsString('I am AI Support', $unknown);
+        $this->assertStringContainsString('weather in the office', $unknown);
+        $this->assertStringContainsString('I searched', $unknown);
+    }
+
+    public function test_identity_questions_answer_from_the_signed_in_account(): void
+    {
+        $user = new User([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'role' => 'employee',
+        ]);
+
+        $this->assertTrue(ChatSupportAnswer::isIdentityQuestion('Please confirm my account name.'));
+        $answer = ChatSupportAnswer::reply($user, 'Please confirm my account name.');
+
+        $this->assertStringContainsString('Test User', $answer);
+        $this->assertStringContainsString('test@example.com', $answer);
+        $this->assertStringNotContainsString('Open your profile', $answer);
+    }
+
+    public function test_search_terms_keep_the_words_that_matter(): void
+    {
+        $terms = \App\Support\ChatSupportSearch::terms('Was my sick leave approved yesterday?');
+
+        $this->assertContains('sick', $terms);
+        $this->assertContains('leave', $terms);
+        $this->assertContains('approved', $terms);
+        $this->assertNotContains('yesterday', $terms);
+        $this->assertNotContains('was', $terms);
+    }
+
+    public function test_short_follow_up_reuses_the_previous_question(): void
+    {
+        $resolved = ChatSupportAnswer::resolveQuestion('What about yesterday?', [
+            ['sender' => 'user', 'message' => 'Did I time in on my DTR today?'],
+            ['sender' => 'admin', 'message' => 'I searched your DTR.'],
+        ]);
+
+        $this->assertStringContainsString('Did I time in on my DTR today?', $resolved);
+        $this->assertStringContainsString('What about yesterday?', $resolved);
+        $this->assertSame(
+            now()->subDay()->toDateString(),
+            \App\Support\ChatSupportSearch::mentionedDate('What is my DTR status today? What about yesterday?')?->toDateString()
+        );
+    }
+
+    public function test_password_lookup_is_refused(): void
+    {
+        $user = new User([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'role' => 'employee',
+        ]);
+
+        $answer = ChatSupportAnswer::reply($user, 'What is my password?');
+
+        $this->assertStringContainsString('cannot see or send passwords', $answer);
+    }
+
+    public function test_ai_support_label_is_used_when_no_staff_member_replied(): void
+    {
+        $bot = new \App\Models\ChatMessage([
+            'sender_type' => 'admin',
+            'admin_id' => null,
+        ]);
+        $staff = new \App\Models\ChatMessage([
+            'sender_type' => 'admin',
+            'admin_id' => 9,
+        ]);
+
+        $this->assertTrue($bot->isAiSupport());
+        $this->assertSame('AI Support', $bot->support_label);
+        $this->assertFalse($staff->isAiSupport());
+    }
 }

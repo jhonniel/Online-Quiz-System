@@ -27,6 +27,10 @@ class ChatMessage extends Model
         'closed_at' => 'datetime',
     ];
 
+    protected $appends = [
+        'support_label',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -98,6 +102,24 @@ class ChatMessage extends Model
     public function isFromAdmin(): bool
     {
         return $this->sender_type === 'admin';
+    }
+
+    public function isAiSupport(): bool
+    {
+        return $this->isFromAdmin() && $this->admin_id === null;
+    }
+
+    public function getSupportLabelAttribute(): string
+    {
+        if ($this->isAiSupport()) {
+            return 'AI Support';
+        }
+
+        if ($this->isFromAdmin()) {
+            return $this->admin?->name ?: 'Support Team';
+        }
+
+        return 'You';
     }
 
     public function isUnread(): bool

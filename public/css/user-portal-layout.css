@@ -942,3 +942,90 @@ body.user-portal-modal-open {
     background-color: #1f2937; /* gray-800 */
     box-shadow: 0 -8px 16px rgba(17, 24, 39, 0.55);
 }
+
+/* Employee leave request list — keep cards readable on phones and small tablets */
+.leave-request-list-section {
+    padding-bottom: 4.5rem;
+}
+
+.leave-request-mobile-card .mobile-card-title,
+.leave-request-mobile-card .mobile-card-subtitle {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
+}
+
+.leave-request-mobile-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.leave-request-mobile-card .mobile-card-kv {
+    grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+}
+
+.leave-request-mobile-card .mobile-card-kv dd {
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.leave-request-mobile-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.leave-request-mobile-card__actions form {
+    display: flex;
+    flex: 1 1 7rem;
+}
+
+.leave-request-mobile-card__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 7rem;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-decoration: none;
+    touch-action: manipulation;
+}
+
+.leave-request-mobile-card__actions form .leave-request-mobile-card__btn {
+    width: 100%;
+}
+
+.leave-request-mobile-card__btn--view {
+    color: #4338ca;
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+.leave-request-mobile-card__btn--complete {
+    color: #c2410c;
+    background: #fff7ed;
+    border-color: #fed7aa;
+}
+
+.leave-request-mobile-card__btn--delete {
+    color: #b91c1c;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.leave-request-pagination {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.leave-request-pagination nav {
+    min-width: max-content;
+}

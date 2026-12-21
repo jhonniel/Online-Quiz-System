@@ -1,5 +1,7 @@
 @extends('layouts.user')
 
+@section('page-title', 'Complete Request')
+
 @section('content')
 @php
     $lockedStart = $formData['start_date'];
@@ -10,13 +12,13 @@
 @endphp
 <div class="h-full flex flex-col min-h-0">
     <div class="bg-gradient-to-r from-orange-500 to-orange-600 shadow-sm p-4 flex-shrink-0">
-        <div class="flex items-center justify-between">
-            <div class="ml-1">
-                <h1 class="text-lg sm:text-xl font-bold text-white">Complete Additional Time Request</h1>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="ml-1 min-w-0">
+                <h1 class="text-lg sm:text-xl font-bold text-white break-words">Complete Additional Time Request</h1>
                 <p class="text-orange-100 text-sm">Record Attendance — add reason, tasks, and documents</p>
             </div>
             <a href="{{ route('user.leave-requests.show', $leaveRequest) }}"
-               class="inline-flex items-center px-4 py-2 bg-white/20 border border-white/30 rounded-lg text-white hover:bg-white/30 text-sm">
+               class="inline-flex w-full sm:w-auto items-center justify-center px-4 py-2 bg-white/20 border border-white/30 rounded-lg text-white hover:bg-white/30 text-sm">
                 Back
             </a>
         </div>

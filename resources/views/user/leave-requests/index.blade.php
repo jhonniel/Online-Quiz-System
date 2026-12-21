@@ -150,53 +150,54 @@
     @endif
     </x-user-dashboard-section>
 
-    <x-user-dashboard-section title="Your requests" description="Track status and open details for each submission." class="flex-1 min-h-0">
+    <x-user-dashboard-section title="Your requests" description="Track status and open details for each submission." class="leave-request-list-section">
         @if($leaveRequests->count() > 0)
-            <x-responsive-data-panel>
+            <x-responsive-data-panel breakpoint="lg">
                 <x-slot:mobile>
                     @foreach($leaveRequests as $request)
-                        <div class="mobile-card">
-                            <div class="flex items-start justify-between gap-3">
+                        <div class="mobile-card leave-request-mobile-card">
+                            <div class="leave-request-mobile-card__head">
                                 <div class="min-w-0 flex-1">
                                     <x-leave-request-list-type
                                         :request="$request"
                                         primary-class="mobile-card-title"
                                         detail-class="text-xs text-gray-500 mt-0.5"
                                     />
-                                    <p class="mobile-card-subtitle">
-                                        {{ $request->start_date->format('M d, Y') }}
-                                        @if($request->end_date && $request->end_date->ne($request->start_date))
-                                            – {{ $request->end_date->format('M d, Y') }}
-                                        @endif
-                                    </p>
                                 </div>
                                 <span class="px-2 py-1 inline-flex shrink-0 text-xs leading-5 font-semibold rounded-full {{ $request->status_badge_class }}">
                                     {{ $request->display_status }}
                                 </span>
                             </div>
                             <dl class="mobile-card-kv">
+                                <dt>Dates</dt>
+                                <dd>
+                                    {{ $request->start_date->format('M d, Y') }}
+                                    @if($request->end_date && $request->end_date->ne($request->start_date))
+                                        – {{ $request->end_date->format('M d, Y') }}
+                                    @endif
+                                </dd>
                                 <dt>Duration</dt>
                                 <dd>{{ $request->duration_display_label }}</dd>
                                 <dt>Submitted</dt>
                                 <dd>{{ $request->created_at->format('M d, Y') }}</dd>
                             </dl>
-                            <div class="mobile-card-actions">
+                            <div class="mobile-card-actions leave-request-mobile-card__actions">
                                 <a href="{{ route('user.leave-requests.show', $request) }}"
-                                   class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 touch-manipulation py-1">
+                                   class="leave-request-mobile-card__btn leave-request-mobile-card__btn--view">
                                     View
                                 </a>
                                 @if($request->needsAttendanceOvertimeCompletion())
                                     <a href="{{ route('user.leave-requests.complete-attendance-overtime', $request) }}"
-                                       class="text-sm font-semibold text-orange-700 hover:text-orange-900 touch-manipulation py-1">
+                                       class="leave-request-mobile-card__btn leave-request-mobile-card__btn--complete">
                                         Complete details
                                     </a>
                                 @endif
                                 @if($request->isPending())
-                                    <form action="{{ route('user.leave-requests.destroy', $request) }}" method="POST" class="inline"
+                                    <form action="{{ route('user.leave-requests.destroy', $request) }}" method="POST"
                                           onsubmit="return confirm('Are you sure you want to delete this leave request?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-800 touch-manipulation py-1">
+                                        <button type="submit" class="leave-request-mobile-card__btn leave-request-mobile-card__btn--delete">
                                             Delete
                                         </button>
                                     </form>
@@ -275,10 +276,11 @@
                 </x-slot:desktop>
             </x-responsive-data-panel>
 
-            <!-- Pagination -->
-            <div class="bg-white rounded-lg border border-gray-200 mt-3 px-4 py-3">
+            @if($leaveRequests->hasPages())
+            <div class="leave-request-pagination bg-white rounded-lg border border-gray-200 mt-3 px-3 py-3 sm:px-4">
                 {{ $leaveRequests->links() }}
             </div>
+            @endif
         @else
         <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
                 <div class="text-center py-12">

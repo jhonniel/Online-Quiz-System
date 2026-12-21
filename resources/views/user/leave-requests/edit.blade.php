@@ -1,23 +1,25 @@
 @extends('layouts.user')
 
+@section('page-title', 'Edit Leave Request')
+
 @section('content')
 <div class="h-full flex flex-col min-h-0">
     <!-- Page Header -->
     <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 shadow-sm p-4 flex-shrink-0">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start min-w-0">
                 <div class="flex-shrink-0">
                     <svg class="h-6 w-6 sm:h-8 sm:w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                     </svg>
                 </div>
-                <div class="ml-3">
-                    <h1 class="text-lg sm:text-xl lg:text-2xl font-bold text-white">Edit Leave Request</h1>
+                <div class="ml-3 min-w-0">
+                    <h1 class="text-lg sm:text-xl lg:text-2xl font-bold text-white break-words">Edit Leave Request</h1>
                     <p class="text-indigo-100 text-sm">Update your leave request based on admin feedback</p>
                 </div>
             </div>
             <a href="{{ url('/leave-requests/' . $leaveRequest->id) }}"
-               class="inline-flex items-center px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition duration-200">
+               class="inline-flex w-full sm:w-auto items-center justify-center px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition duration-200">
                 <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
@@ -97,6 +99,9 @@
                             @enderror
                             <p id="advance-notice-hint" class="mt-1 text-xs text-amber-700 hidden">
                                 Must be filed at least 24 hours before the effective date. Same-day / today requests are not allowed.
+                            </p>
+                            <p id="sick-leave-date-hint" class="mt-1 text-xs text-gray-500 hidden">
+                                Sick Leave can be filed for past dates, today, or future dates.
                             </p>
                         </div>
 
@@ -536,15 +541,23 @@
     const today = leaveDateBounds.today;
     const tomorrow = leaveDateBounds.tomorrow;
     const advanceNoticeExemptTypes = @json(\App\Support\LeaveRequestAdvanceNotice::exemptTypes());
+    const pastDateLeaveTypes = @json(\App\Support\LeaveRequestAdvanceNotice::pastDateTypes());
     const canBypassAdvanceNotice = @json(\App\Support\LeaveRequestAdvanceNotice::filerCanBypass(auth()->user()));
     function requiresAdvanceNotice(type) {
         if (canBypassAdvanceNotice) return false;
         return !!type && !advanceNoticeExemptTypes.includes(type);
     }
+    function allowsPastLeaveDates(type) {
+        return pastDateLeaveTypes.includes(type);
+    }
     function syncAdvanceNoticeHint() {
         const hint = document.getElementById('advance-notice-hint');
         if (!hint) return;
         hint.classList.toggle('hidden', !requiresAdvanceNotice(typeSelect.value));
+        const sickHint = document.getElementById('sick-leave-date-hint');
+        if (sickHint) {
+            sickHint.classList.toggle('hidden', !allowsPastLeaveDates(typeSelect.value));
+        }
     }
     const endDateRequiredSpan = document.getElementById('end-date-required-span');
     const endDateHint = document.getElementById('end-date-hint');
@@ -699,6 +712,13 @@
                 : getOvertimeMinDate();
             endDateInput.min = endMin;
             endDateInput.setAttribute('max', getOvertimeMaxDate());
+        } else if (allowsPastLeaveDates(typeSelect.value)) {
+            if (startDate) {
+                endDateInput.min = startDate;
+            } else {
+                endDateInput.removeAttribute('min');
+            }
+            endDateInput.removeAttribute('max');
         } else if (isParentalLeaveType(typeSelect.value)) {
             // Past dates allowed; end date cannot go past the allowed number of days.
             const maxEnd = parentalLeaveMaxEndDate();
@@ -863,6 +883,26 @@
                 endDateRequiredSpan.textContent = '*';
             }
         } else if (isParentalLeaveType(typeSelect.value)) {
+            applyLockedOvertimeDateStyles(false);
+            if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
+            if (startDateInput) {
+                startDateInput.removeAttribute('min');
+                startDateInput.removeAttribute('max');
+            }
+            if (endDateInput) {
+                endDateInput.removeAttribute('min');
+                endDateInput.removeAttribute('max');
+                endDateInput.required = false;
+                endDateInput.disabled = false;
+            }
+            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
+            if (endDateHint) endDateHint.classList.remove('hidden');
+            if (endDateRequiredSpan) {
+                endDateRequiredSpan.classList.add('text-gray-400');
+                endDateRequiredSpan.classList.remove('text-red-500');
+                endDateRequiredSpan.textContent = '(Optional)';
+            }
+        } else if (allowsPastLeaveDates(typeSelect.value)) {
             applyLockedOvertimeDateStyles(false);
             if (overtimeLockedDateHint) overtimeLockedDateHint.classList.add('hidden');
             if (startDateInput) {

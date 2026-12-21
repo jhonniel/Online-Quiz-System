@@ -292,6 +292,8 @@ class LeaveRequestController extends Controller
             // dates are system-filled; no future/past constraints needed
         } elseif ($isParentalLeave) {
             // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
+        } elseif (LeaveRequestAdvanceNotice::allowsPastDates((string) $typeInput)) {
+            // Sick Leave: employees may file past dates, today, or future dates.
         } elseif ($this->usesStructuredHoursRequestFormat((string) $typeInput, $user)) {
             $lookbackDays = $this->overtimeLookbackDaysForRequest(
                 (string) $typeInput,
@@ -1168,6 +1170,8 @@ class LeaveRequestController extends Controller
             $endDateRules = ['required', 'date', 'after_or_equal:start_date', 'before_or_equal:'.$latestOvertimeDate];
         } elseif (\App\Support\ParentalLeave::isType($typeInput)) {
             // Maternity / Paternity: may be filed before or after delivery, so past dates are allowed.
+        } elseif (LeaveRequestAdvanceNotice::allowsPastDates((string) $typeInput)) {
+            // Sick Leave: employees may file past dates, today, or future dates.
         } elseif (LeaveRequestAdvanceNotice::appliesToFiler((string) $typeInput, $user)) {
             // Employees and students must file at least 24 hours ahead (tomorrow or later).
             $startDateRules[] = LeaveRequestAdvanceNotice::validationRule();

@@ -1,24 +1,26 @@
 @extends('layouts.user')
 
+@section('page-title', 'Leave Request Details')
+
 @section('content')
 <div class="h-full flex flex-col min-h-0">
     <!-- Page Header -->
     <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 shadow-sm p-4 flex-shrink-0">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start min-w-0">
                 <div class="flex-shrink-0">
                     <svg class="h-6 w-6 sm:h-8 sm:w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                     </svg>
                 </div>
-                <div class="ml-3">
-                    <h1 class="text-lg sm:text-xl lg:text-2xl font-bold text-white">Leave Request Details</h1>
+                <div class="ml-3 min-w-0">
+                    <h1 class="text-lg sm:text-xl lg:text-2xl font-bold text-white break-words">Leave Request Details</h1>
                     <p class="text-indigo-100 text-sm">View your leave request information</p>
                 </div>
             </div>
             <a href="{{ url('/leave-requests') }}"
-               class="inline-flex items-center px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition duration-200">
+               class="inline-flex w-full sm:w-auto items-center justify-center px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition duration-200">
                 <svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
@@ -42,14 +44,14 @@
                 </div>
             @endif
 
-            <div class="bg-white rounded-lg shadow border border-gray-200 p-6 space-y-6">
+            <div class="bg-white rounded-lg shadow border border-gray-200 p-4 sm:p-6 space-y-6">
                 <!-- Status Badge -->
-                <div class="flex items-center justify-between">
-                    <span class="px-4 py-2 inline-flex text-sm leading-5 font-semibold rounded-full {{ $leaveRequest->status_badge_class }}">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span class="px-4 py-2 inline-flex self-start text-sm leading-5 font-semibold rounded-full {{ $leaveRequest->status_badge_class }}">
                         {{ $leaveRequest->display_status }}
                     </span>
                     @if($leaveRequest->isPending())
-                        <div class="flex items-center space-x-2">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-2">
                             @if($leaveRequest->reviewed_at)
                                 <a href="{{ url('/leave-requests/' . $leaveRequest->id . '/edit') }}"
                                    class="inline-flex items-center px-4 py-2 border border-indigo-300 text-sm font-medium rounded-lg text-indigo-700 bg-white hover:bg-indigo-50">
@@ -138,7 +140,7 @@
                         $user = auth()->user();
                     @endphp
 
-                    <div class="border border-gray-300 rounded-lg p-6 space-y-4 bg-white">
+                    <div class="border border-gray-300 rounded-lg p-4 sm:p-6 space-y-4 bg-white">
                         <!-- Effective Date -->
                         <p class="text-xs font-semibold tracking-wide text-gray-700 uppercase">
                             {{ $effectiveDate }}
@@ -202,7 +204,7 @@
                                     <p class="font-semibold underline">{{ $signatories['hr_admin'] ?? '—' }}</p>
                                     <p class="text-gray-700 text-xs tracking-wide">HR ADMIN</p>
                                 </div>
-                                <div class="mt-3 flex items-center justify-between">
+                                <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <p class="text-xs text-gray-700">Approved:</p>
                                         <p class="font-semibold underline">{{ $signatories['cto'] ?? '—' }}</p>
@@ -251,7 +253,7 @@
                         );
                     @endphp
 
-                    <div class="border border-gray-300 rounded-lg p-6 space-y-4 bg-white">
+                    <div class="border border-gray-300 rounded-lg p-4 sm:p-6 space-y-4 bg-white">
                         <!-- Effective Date -->
                         <p class="text-xs font-semibold tracking-wide text-gray-700 uppercase">
                             {{ $effectiveDate }}
@@ -321,7 +323,7 @@
                                     <p class="font-semibold underline">{{ $signatories['hr_admin'] ?? '—' }}</p>
                                     <p class="text-gray-700 text-xs tracking-wide">HR ADMIN</p>
                                 </div>
-                                <div class="mt-3 flex items-center justify-between">
+                                <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <p class="text-xs text-gray-700">Approved:</p>
                                         <p class="font-semibold underline">{{ $signatories['cto'] ?? '—' }}</p>
@@ -360,7 +362,7 @@
                         }
                     @endphp
 
-                    <div class="border border-gray-300 rounded-lg p-6 space-y-4 bg-white">
+                    <div class="border border-gray-300 rounded-lg p-4 sm:p-6 space-y-4 bg-white">
                         <!-- Effective Date -->
                         <p class="text-xs font-semibold tracking-wide text-gray-700 uppercase">
                             {{ $effectiveDate }}
@@ -451,7 +453,7 @@
                                     <p class="font-semibold underline">{{ $signatories['hr_admin'] ?? '—' }}</p>
                                     <p class="text-gray-700 text-xs tracking-wide">HR ADMIN</p>
                                 </div>
-                                <div class="mt-3 flex items-center justify-between">
+                                <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <p class="text-xs text-gray-700">Approved:</p>
                                         <p class="font-semibold underline">{{ $signatories['cto'] ?? '—' }}</p>

@@ -16,15 +16,18 @@ class LeaveRequestAdvanceNoticeTest extends TestCase
         $this->assertTrue(LeaveRequestAdvanceNotice::isExemptType(ParentalLeave::MATERNITY));
         $this->assertTrue(LeaveRequestAdvanceNotice::isExemptType(ParentalLeave::PATERNITY));
         $this->assertTrue(LeaveRequestAdvanceNotice::isExemptType(LeaveCreditsConvertToCash::TYPE));
+        $this->assertTrue(LeaveRequestAdvanceNotice::isExemptType('sick_leave'));
+        $this->assertTrue(LeaveRequestAdvanceNotice::allowsPastDates('sick_leave'));
+        $this->assertFalse(LeaveRequestAdvanceNotice::allowsPastDates('vacation_leave'));
         $this->assertFalse(LeaveRequestAdvanceNotice::appliesTo(ParentalLeave::MATERNITY));
         $this->assertFalse(LeaveRequestAdvanceNotice::appliesTo(ParentalLeave::PATERNITY));
         $this->assertFalse(LeaveRequestAdvanceNotice::appliesTo(LeaveCreditsConvertToCash::TYPE));
+        $this->assertFalse(LeaveRequestAdvanceNotice::appliesTo('sick_leave'));
     }
 
     public function test_planned_request_types_require_advance_notice(): void
     {
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesTo('vacation_leave'));
-        $this->assertTrue(LeaveRequestAdvanceNotice::appliesTo('sick_leave'));
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesTo('work_from_home'));
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesTo('absent'));
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesTo('offset'));
@@ -55,12 +58,14 @@ class LeaveRequestAdvanceNoticeTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:30:00', 'Asia/Manila'));
 
         $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14'));
-        $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-13'));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-15'));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('offset', '2026-12-20'));
 
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling(ParentalLeave::MATERNITY, '2026-12-14'));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling(LeaveCreditsConvertToCash::TYPE, '2026-12-14'));
+        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-13'));
+        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-14'));
+        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-15'));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('overtime', '2026-12-14'));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('travel', '2026-12-10'));
 
@@ -78,12 +83,14 @@ class LeaveRequestAdvanceNoticeTest extends TestCase
         $this->assertTrue(LeaveRequestAdvanceNotice::filerCanBypass($fullAccessAdmin));
         $this->assertTrue(LeaveRequestAdvanceNotice::appliesToFiler('vacation_leave', $employee));
         $this->assertFalse(LeaveRequestAdvanceNotice::appliesToFiler('vacation_leave', $fullAccessAdmin));
+        $this->assertFalse(LeaveRequestAdvanceNotice::appliesToFiler('sick_leave', $employee));
 
         Carbon::setTestNow(Carbon::parse('2026-12-14 15:30:00', 'Asia/Manila'));
 
         $this->assertNotNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14', null, $employee));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-14', null, $fullAccessAdmin));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('vacation_leave', '2026-12-10', null, $fullAccessAdmin));
+        $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-01', null, $employee));
         $this->assertNull(LeaveRequestAdvanceNotice::validateEmployeeFiling('sick_leave', '2026-12-01', null, $fullAccessAdmin));
 
         Carbon::setTestNow();

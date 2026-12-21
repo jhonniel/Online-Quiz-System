@@ -244,8 +244,8 @@
                     <div class="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
                         <div class="flex items-center space-x-3">
                             <div>
-                                <h3 class="font-semibold">Live Support</h3>
-                                <p class="text-sm text-indigo-100">We're here to help!</p>
+                                <h3 id="chat-support-title" class="font-semibold">AI Support</h3>
+                                <p id="chat-support-subtitle" class="text-sm text-indigo-100">AI Support answers your questions</p>
                             </div>
                             <button id="inbox-btn" class="text-indigo-100 hover:text-white p-1" title="Inbox">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -282,8 +282,8 @@
                                 </svg>
                             </div>
                             <div class="bg-gray-100 rounded-lg p-3 max-w-xs">
-                                <p class="text-sm text-gray-800">Hello! How can I help you today?</p>
-                                <p class="text-xs text-gray-500 mt-1">Support Team</p>
+                                <p class="text-sm text-gray-800">Hello! I am AI Support. I can answer your questions about your records and how to use the system.</p>
+                                <p class="text-xs text-gray-500 mt-1">AI Support</p>
                             </div>
                         </div>
                     </div>
@@ -358,7 +358,7 @@
                             return;
                         }
 
-                        fetch(`{{ url("/chat/tickets/") . ":ticketNumber" }}`.replace(':ticketNumber', currentTicketNumber))
+                        fetch(`{{ url("/chat/tickets") }}/${currentTicketNumber}`)
                             .then(response => response.json())
                             .then(data => {
                                 if (data.messages) {
@@ -406,13 +406,28 @@
                             ticketInfo.classList.remove('hidden');
                             ticketNumberSpan.textContent = currentTicketNumber;
                         }
+
+                        if (Object.prototype.hasOwnProperty.call(ticketData, 'ai_support_active')) {
+                            updateSupportMode(ticketData.ai_support_active !== false);
+                        }
+                    }
+
+                    function updateSupportMode(aiActive) {
+                        const title = document.getElementById('chat-support-title');
+                        const subtitle = document.getElementById('chat-support-subtitle');
+                        if (title) {
+                            title.textContent = aiActive ? 'AI Support' : 'Live Support';
+                        }
+                        if (subtitle) {
+                            subtitle.textContent = aiActive ? 'AI Support answers your questions' : "We're here to help!";
+                        }
                     }
 
                     // Display messages
                     function displayMessages() {
                         chatMessages.innerHTML = '';
                         messages.forEach(message => {
-                            addMessageToUI(message.message, message.sender_type, message.created_at);
+                            addMessageToUI(message.message, message.sender_type, message.created_at, supportSenderLabel(message));
                         });
                         scrollToBottom();
                     }
@@ -427,12 +442,23 @@
                             .replace(/\n/g, '<br>');
                     }
 
-                    function addMessageToUI(text, senderType, timestamp) {
+                    function supportSenderLabel(message) {
+                        if (message && message.support_label) {
+                            return message.support_label;
+                        }
+                        if (message && message.sender_type === 'admin') {
+                            return message.admin_id ? 'Support Team' : 'AI Support';
+                        }
+                        return 'AI Support';
+                    }
+
+                    function addMessageToUI(text, senderType, timestamp, senderLabel) {
                         const messageDiv = document.createElement('div');
                         messageDiv.className = 'flex items-start space-x-2';
 
                         const isUser = senderType === 'user';
                         const safeText = formatChatText(text);
+                        const safeLabel = formatChatText(senderLabel || (isUser ? 'You' : 'AI Support'));
                         const time = new Date(timestamp).toLocaleTimeString('en-US', {
                             hour: '2-digit',
                             minute: '2-digit'
@@ -455,7 +481,7 @@
                                 </div>
                                 <div class="bg-gray-100 rounded-lg p-3 max-w-xs">
                                     <p class="text-sm text-gray-800">${safeText}</p>
-                                    <p class="text-xs text-gray-500 mt-1">Support Team - ${time}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${safeLabel} - ${time}</p>
                                 </div>
                             `;
                         }
@@ -542,6 +568,62 @@
                         chatWindow.classList.add('hidden');
                     });
 
+                    function chatCookie(name) {
+                        const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+                        return match ? decodeURIComponent(match[1]) : '';
+                    }
+
+                    function chatHeaders() {
+                        const headers = {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        };
+                        const xsrf = chatCookie('XSRF-TOKEN');
+                        if (xsrf) {
+                            headers['X-XSRF-TOKEN'] = xsrf;
+                        } else {
+                            headers['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                        }
+                        return headers;
+                    }
+
+                    async function refreshChatCsrf() {
+                        const response = await fetch(window.location.href, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin'
+                        });
+                        const html = await response.text();
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const token = doc.querySelector('meta[name="csrf-token"]');
+                        const meta = document.querySelector('meta[name="csrf-token"]');
+                        if (token && meta) {
+                            meta.setAttribute('content', token.getAttribute('content'));
+                        }
+                    }
+
+                    async function postChat(url, body) {
+                        const send = () => fetch(url, {
+                            method: 'POST',
+                            headers: chatHeaders(),
+                            credentials: 'same-origin',
+                            body: JSON.stringify(body)
+                        });
+
+                        let response = await send();
+                        if (response.status === 419) {
+                            await refreshChatCsrf();
+                            response = await send();
+                        }
+
+                        const text = await response.text();
+                        try {
+                            return JSON.parse(text);
+                        } catch (error) {
+                            throw new Error('The chat server returned an unreadable response.');
+                        }
+                    }
+
                     // Send message
                     function sendMessage() {
                         const message = chatInput.value.trim();
@@ -558,26 +640,21 @@
                             requestData.ticket_number = currentTicketNumber;
                         }
 
-                        fetch('{{ url("/chat/messages") }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                            },
-                            body: JSON.stringify(requestData)
-                        })
-                        .then(response => response.json())
+                        postChat('{{ url("/chat/messages") }}', requestData)
                         .then(data => {
                             if (data.success) {
                                 messages.push(data.message);
                                 if (data.reply) {
                                     messages.push(data.reply);
-                                    addMessageToUI(data.reply.message, 'admin', data.reply.created_at);
+                                    addMessageToUI(data.reply.message, 'admin', data.reply.created_at, supportSenderLabel(data.reply));
                                     scrollToBottom();
                                 }
                                 if (data.ticket_number) {
                                     currentTicketNumber = data.ticket_number;
                                     updateChatStatus();
+                                }
+                                if (Object.prototype.hasOwnProperty.call(data, 'ai_support_active')) {
+                                    updateSupportMode(data.ai_support_active !== false);
                                 }
                             } else {
                                 console.error('Failed to send message:', data.message);
@@ -586,6 +663,7 @@
                         })
                         .catch(error => {
                             console.error('Error sending message:', error);
+                            ToastNotification.error(error.message || 'Error sending message');
                         });
                     }
 
@@ -595,7 +673,7 @@
 
                         const reason = prompt('Please provide a reason for reopening this chat:');
                         if (reason && reason.trim()) {
-                            fetch(`{{ url("/chat/tickets/") . ":ticketNumber" . "/reopen" }}`.replace(':ticketNumber', currentTicketNumber), {
+                            fetch(`{{ url("/chat/tickets") }}/${currentTicketNumber}/reopen`, {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -715,6 +793,7 @@
                             .then(data => {
                                 if (data.success) {
                                     currentTicketNumber = data.ticket_number;
+                                    updateSupportMode(true);
                                     isInboxOpen = false;
                                     inboxPanel.classList.add('hidden');
                                     chatMessages.classList.remove('hidden');
@@ -822,15 +901,14 @@
                     loadFirstTicket();
                     loadNotificationCounts();
 
-                    // Polling disabled to reduce server load
-                    // Poll for new messages every 10 seconds
-                    // setInterval(function() {
-                    //     if (!chatWindow.classList.contains('hidden')) {
-                    //         loadMessages();
-                    //     } else {
-                    //         updateUnreadCount();
-                    //     }
-                    // }, 10000);
+                    // Keep the open chat current so an admin takeover can return it to Live Support.
+                    setInterval(function() {
+                        if (!chatWindow.classList.contains('hidden') && currentTicketNumber) {
+                            loadMessages();
+                        } else {
+                            updateUnreadCount();
+                        }
+                    }, 10000);
                 });
 
                 // User Status Tracking

@@ -96,6 +96,9 @@
                             <p id="advance-notice-hint" class="mt-1 text-xs text-amber-700 hidden">
                                 Must be filed at least 24 hours before the effective date. Same-day / today requests are not allowed.
                             </p>
+                            <p id="sick-leave-date-hint" class="mt-1 text-xs text-gray-500 hidden">
+                                Sick Leave can be filed for past dates, today, or future dates.
+                            </p>
                         </div>
 
                         <div>
@@ -500,15 +503,24 @@
     const today = leaveDateBounds.today;
     const tomorrow = leaveDateBounds.tomorrow;
     const advanceNoticeExemptTypes = @json(\App\Support\LeaveRequestAdvanceNotice::exemptTypes());
+    const pastDateLeaveTypes = @json(\App\Support\LeaveRequestAdvanceNotice::pastDateTypes());
     const canBypassAdvanceNotice = @json(\App\Support\LeaveRequestAdvanceNotice::filerCanBypass(auth()->user()));
     function requiresAdvanceNotice(type) {
         if (canBypassAdvanceNotice) return false;
         return !!type && !advanceNoticeExemptTypes.includes(type);
     }
+    function allowsPastLeaveDates(type) {
+        return pastDateLeaveTypes.includes(type);
+    }
     function syncAdvanceNoticeHint() {
         const hint = document.getElementById('advance-notice-hint');
-        if (!hint) return;
-        hint.classList.toggle('hidden', !requiresAdvanceNotice(typeSelect.value));
+        if (hint) {
+            hint.classList.toggle('hidden', !requiresAdvanceNotice(typeSelect.value));
+        }
+        const sickHint = document.getElementById('sick-leave-date-hint');
+        if (sickHint) {
+            sickHint.classList.toggle('hidden', !allowsPastLeaveDates(typeSelect.value));
+        }
     }
     const endDateRequiredSpan = document.getElementById('end-date-required-span');
     const endDateHint = document.getElementById('end-date-hint');
@@ -915,6 +927,13 @@
                 : getOvertimeMinDate();
             endDateInput.min = endMin;
             endDateInput.setAttribute('max', getOvertimeMaxDate());
+        } else if (allowsPastLeaveDates(typeSelect.value)) {
+            if (startDate) {
+                endDateInput.min = startDate;
+            } else {
+                endDateInput.removeAttribute('min');
+            }
+            endDateInput.removeAttribute('max');
         } else if (isParentalLeaveType(typeSelect.value)) {
             // Past dates allowed; end date cannot go past the allowed number of days.
             const maxEnd = parentalLeaveMaxEndDate();
@@ -1008,6 +1027,21 @@
             if (endDateInput) {
                 endDateInput.removeAttribute('min');
                 endDateInput.removeAttribute('max');
+            }
+        } else if (allowsPastLeaveDates(typeSelect.value)) {
+            startDateInput.removeAttribute('min');
+            startDateInput.removeAttribute('max');
+            if (endDateInput) {
+                endDateInput.removeAttribute('min');
+                endDateInput.removeAttribute('max');
+                endDateInput.required = false;
+            }
+            if (overtimeDateHint) overtimeDateHint.classList.add('hidden');
+            if (endDateHint) endDateHint.classList.remove('hidden');
+            if (endDateRequiredSpan) {
+                endDateRequiredSpan.classList.add('text-gray-400');
+                endDateRequiredSpan.classList.remove('text-red-500');
+                endDateRequiredSpan.textContent = '(Optional)';
             }
         } else if (requiresAdvanceNotice(typeSelect.value)) {
             // Employees and students: tomorrow or later (at least 24 hours before the effective date).
@@ -1216,7 +1250,9 @@
     const oldType = '{{ old("type") }}';
     if (canBypassAdvanceNotice) {
         startDateInput.removeAttribute('min');
-    } else if (!isStructuredHoursType(oldType) && oldType !== 'travel' && !isParentalLeaveType(oldType) && !requiresAdvanceNotice(oldType)) {
+    } else if (allowsPastLeaveDates(oldType) || isParentalLeaveType(oldType) || oldType === 'travel') {
+        startDateInput.removeAttribute('min');
+    } else if (!isStructuredHoursType(oldType) && !requiresAdvanceNotice(oldType)) {
         startDateInput.setAttribute('min', today);
     } else if (requiresAdvanceNotice(oldType)) {
         startDateInput.setAttribute('min', tomorrow);

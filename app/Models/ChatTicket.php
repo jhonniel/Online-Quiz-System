@@ -14,6 +14,7 @@ class ChatTicket extends Model
         'user_id',
         'subject',
         'status',
+        'ai_support_active',
         'priority',
         'description',
         'closed_at',
@@ -27,6 +28,7 @@ class ChatTicket extends Model
     protected $casts = [
         'closed_at' => 'datetime',
         'reopened_at' => 'datetime',
+        'ai_support_active' => 'boolean',
     ];
 
     protected static function boot()
@@ -83,6 +85,36 @@ class ChatTicket extends Model
     public function isOpen(): bool
     {
         return $this->status === 'open';
+    }
+
+    public function aiSupportIsActive(): bool
+    {
+        return $this->ai_support_active !== false;
+    }
+
+    public function takeOverFromAi(User $admin, bool $announce = true): ?ChatMessage
+    {
+        if (! $this->aiSupportIsActive()) {
+            return null;
+        }
+
+        $this->update([
+            'ai_support_active' => false,
+        ]);
+
+        if (! $announce) {
+            return null;
+        }
+
+        return ChatMessage::create([
+            'ticket_number' => $this->ticket_number,
+            'user_id' => $this->user_id,
+            'admin_id' => $admin->id,
+            'message' => 'Live Support has taken over this chat.',
+            'sender_type' => 'admin',
+            'status' => 'open',
+            'is_read' => false,
+        ]);
     }
 
     public function isClosed(): bool

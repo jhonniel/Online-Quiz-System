@@ -86,25 +86,43 @@ class ChatController extends Controller
 
         $chatMessage->load(['user', 'ticket']);
 
+        $ticket->refresh();
         $reply = null;
-        try {
-            $answer = ChatSupportAnswer::reply($user, (string) $request->message);
-            $reply = ChatMessage::create([
-                'ticket_number' => $ticketNumber,
-                'user_id' => $user->id,
-                'admin_id' => null,
-                'message' => $answer,
-                'sender_type' => 'admin',
-                'status' => 'open',
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Chat support could not answer from system records.', [
-                'user_id' => $user->id,
-                'ticket_number' => $ticketNumber,
-                'error' => $e->getMessage(),
-            ]);
+        if ($ticket->aiSupportIsActive()) {
+            try {
+                $history = ChatMessage::query()
+                    ->where('ticket_number', $ticketNumber)
+                    ->where('user_id', $user->id)
+                    ->where('id', '<', $chatMessage->id)
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get(['sender_type', 'message'])
+                    ->reverse()
+                    ->map(fn ($row) => [
+                        'sender' => (string) $row->sender_type,
+                        'message' => (string) $row->message,
+                    ])
+                    ->values()
+                    ->all();
+
+                $answer = ChatSupportAnswer::reply($user, (string) $request->message, $history);
+                $reply = ChatMessage::create([
+                    'ticket_number' => $ticketNumber,
+                    'user_id' => $user->id,
+                    'admin_id' => null,
+                    'message' => $answer,
+                    'sender_type' => 'admin',
+                    'status' => 'open',
+                    'is_read' => true,
+                    'read_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Chat support could not answer from system records.', [
+                    'user_id' => $user->id,
+                    'ticket_number' => $ticketNumber,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
         return response()->json([
@@ -112,6 +130,7 @@ class ChatController extends Controller
             'message' => $chatMessage,
             'reply' => $reply,
             'ticket_number' => $ticketNumber,
+            'ai_support_active' => $ticket->aiSupportIsActive(),
         ]);
     }
 

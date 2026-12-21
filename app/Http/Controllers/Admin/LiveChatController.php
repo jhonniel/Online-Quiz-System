@@ -46,7 +46,7 @@ class LiveChatController extends Controller
             abort(404, 'Ticket not found');
         }
 
-        $messages = $ticket->messages()->orderBy('created_at', 'asc')->get();
+        $messages = $ticket->messages()->with(['user', 'admin'])->orderBy('created_at', 'asc')->get();
 
         // Get pre-loaded messages
         $preloadedMessages = PreloadedMessage::active()
@@ -82,6 +82,8 @@ class LiveChatController extends Controller
             return response()->json(['error' => 'Cannot send message to closed ticket'], 403);
         }
 
+        $ticket->takeOverFromAi(auth()->user(), false);
+
         $chatMessage = ChatMessage::create([
             'ticket_number' => $ticketNumber,
             'user_id' => $ticket->user_id,
@@ -97,6 +99,28 @@ class LiveChatController extends Controller
         return response()->json([
             'success' => true,
             'message' => $chatMessage,
+            'ai_support_active' => false,
+        ]);
+    }
+
+    public function takeOver($ticketNumber): JsonResponse
+    {
+        $ticket = ChatTicket::where('ticket_number', $ticketNumber)->first();
+
+        if (! $ticket) {
+            return response()->json(['error' => 'Ticket not found'], 404);
+        }
+
+        if ($ticket->isClosed()) {
+            return response()->json(['error' => 'Cannot take over a closed ticket'], 403);
+        }
+
+        $message = $ticket->takeOverFromAi(auth()->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'ai_support_active' => false,
         ]);
     }
 
